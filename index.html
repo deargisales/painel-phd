@@ -984,8 +984,9 @@ try {
 }
 
 // --- VARIÁVEIS DE ESTADO (Com carregamento do Cache Local primeiro) ---
-const ls_get = (k, d) => JSON.parse(localStorage.getItem(k) || JSON.stringify(d));
-const ls_set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let userKey = '', loadedUid = null;
+const ls_get = (k, d) => JSON.parse(localStorage.getItem(userKey + k) || JSON.stringify(d));
+const ls_set = (k, v) => localStorage.setItem(userKey + k, JSON.stringify(v));
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 let tasks = ls_get('phd_tasks', []);
@@ -1049,11 +1050,33 @@ function logoutGoogle() {
   }
 }
 
+// Carrega somente o cache do usuário que entrou
+function loadUser(id) {
+  loadedUid = id;
+  userKey = id + ':';
+  tasks = ls_get('phd_tasks', []);
+  milestones = ls_get('phd_milestones', [
+  { id: uid(), title: 'Exame de Qualificação', startDate: '2025-01-01', endDate: '2026-12-31' },
+  { id: uid(), title: 'Coleta de Dados de Campo', startDate: '2026-01-01', endDate: '2027-06-30' }
+]);
+  labEntries = ls_get('phd_labs', []);
+  articles = ls_get('phd_arts', []);
+  notes = ls_get('phd_notes', []);
+  analyses = ls_get('phd_analyses', []);
+  document.getElementById('progressNote').value = ls_get('phd_note', '');
+  renderAll();
+}
+
 function initCloudSync() {
   if (!firebaseActive) return;
 
   auth.onAuthStateChanged(user => {
+    // Trocou de conta ou saiu: recarrega para limpar tela e memória
+    if (loadedUid && loadedUid !== user?.uid) { currentUser = null; location.reload(); return; }
+    const firstLoad = !loadedUid;
     currentUser = user;
+    if (user && firstLoad) loadUser(user.uid);
+    else if (user) return;
     const authOverlay = document.getElementById('authOverlay');
 
     if (user) {
@@ -1084,9 +1107,6 @@ function initCloudSync() {
             ls_set('phd_note', data.note);
           }
           renderAll();
-        } else {
-          // Primeira vez do utilizador na nuvem
-          syncState();
         }
       }, err => {
         console.error("Erro no onSnapshot:", err);
