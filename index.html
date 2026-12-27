@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Painel PhD — Command Center com Nuvem</title>
+<title>Painel PhD — Command Center</title>
 <!-- Font Awesome Icons -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <!-- Google Fonts: Plus Jakarta Sans -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Chart.js para visualização gráfica do Comparativo -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <!-- FIREBASE SDKs (v10 COMPAT) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -54,7 +56,7 @@ body {
 .dashboard-container {
   display: flex;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1360px;
   background: var(--bg-subtle);
   border-radius: 28px;
   overflow: hidden;
@@ -65,14 +67,15 @@ body {
 
 /* SIDEBAR DESIGN */
 .sidebar {
-  width: 250px;
-  flex: 0 0 250px;
+  width: 255px;
+  flex: 0 0 255px;
   background: var(--bg-sidebar);
-  padding: 30px 20px;
+  padding: 26px 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   border-right: 1px solid var(--border-color);
+  overflow-y: auto;
 }
 
 .brand {
@@ -82,7 +85,7 @@ body {
   font-weight: 700;
   font-size: 1.15rem;
   color: var(--text-main);
-  margin-bottom: 25px;
+  margin-bottom: 20px;
   padding-left: 8px;
 }
 .brand-icon {
@@ -103,7 +106,7 @@ body {
   border: 1px solid var(--border-color);
   padding: 12px;
   border-radius: var(--radius-md);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -125,24 +128,34 @@ body {
   font-weight: 700;
   font-size: 0.8rem;
   overflow: hidden;
+  flex-shrink: 0;
+}
+
+.nav-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 12px 14px 4px;
 }
 
 .nav-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
+  gap: 12px;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
   text-decoration: none;
   font-weight: 500;
-  font-size: 0.92rem;
+  font-size: 0.89rem;
   transition: all 0.2s ease;
   cursor: pointer;
   border: none;
@@ -160,25 +173,25 @@ body {
   font-weight: 700;
 }
 .nav-item i {
-  font-size: 1.05rem;
+  font-size: 1rem;
   width: 20px;
   text-align: center;
 }
 
 .sidebar-bottom {
-  margin-top: auto;
-  padding-top: 20px;
+  margin-top: 18px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-color);
 }
 
 /* MAIN CONTENT */
 main {
   flex: 1;
-  padding: 30px 35px;
+  padding: 28px 34px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 25px;
+  gap: 24px;
   min-width: 0;
 }
 
@@ -198,28 +211,28 @@ main {
 }
 .welcome-text p {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   margin-top: 2px;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
   position: relative;
 }
 
 .search-box {
   position: relative;
-  width: 280px;
+  width: 260px;
 }
 .search-box input {
   width: 100%;
-  padding: 11px 16px 11px 42px;
+  padding: 10px 16px 10px 40px;
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
   background: #ffffff;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   outline: none;
   box-shadow: var(--shadow-sm);
   transition: all 0.2s;
@@ -229,15 +242,15 @@ main {
 }
 .search-box i {
   position: absolute;
-  left: 16px;
+  left: 15px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
 }
 
 .icon-btn {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--btn-black);
   color: white;
@@ -250,9 +263,26 @@ main {
 }
 .icon-btn:hover { transform: scale(1.05); }
 
+.pom-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.2s;
+}
+.pom-pill-btn:hover { background: var(--accent-green); }
+
 .notification-badge {
   position: absolute;
-  top: 10px; right: 10px;
+  top: 9px; right: 9px;
   width: 8px; height: 8px;
   background: #ff5252;
   border-radius: 50%;
@@ -261,7 +291,7 @@ main {
 
 .notifications-dropdown {
   position: absolute;
-  top: 55px; right: 0;
+  top: 50px; right: 0;
   width: 280px;
   background: white;
   border-radius: var(--radius-md);
@@ -327,6 +357,8 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* BUTTONS & CONTROLS */
@@ -351,12 +383,16 @@ main {
   background: #f0f5f1;
   color: var(--text-main);
   border: 1px solid var(--border-color);
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: var(--radius-pill);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 .btn-secondary:hover { background: var(--accent-green); }
 
@@ -364,25 +400,46 @@ main {
   background: var(--danger-soft);
   color: var(--danger);
   border: 1px solid #f5c6cb;
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: var(--radius-pill);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }
 .btn-danger:hover { background: #f8d7da; }
 
-.btn-sm { padding: 6px 12px; font-size: 0.78rem; }
+.btn-sm { padding: 6px 12px; font-size: 0.77rem; }
+
+/* FILTER CHIPS */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.chip {
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.chip:hover { background: #f0f5f1; color: var(--text-main); }
+.chip.active { background: var(--accent-green-dark); color: #ffffff; border-color: var(--accent-green-dark); }
 
 /* INPUTS & FORMS */
 input, select, textarea {
   width: 100%;
-  padding: 10px 14px;
+  padding: 9px 13px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   background: #ffffff;
   outline: none;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: var(--text-main);
   transition: border-color 0.2s;
 }
@@ -390,16 +447,16 @@ input:focus, select:focus, textarea:focus {
   border-color: var(--accent-green-dark);
 }
 label {
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   color: var(--text-muted);
   font-weight: 600;
   display: block;
-  margin: 10px 0 4px;
+  margin: 9px 0 4px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
-.formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 .formgrid .full { grid-column: 1 / -1; }
 
 /* LIST ITEMS */
@@ -407,10 +464,10 @@ label {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px;
+  padding: 11px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   transition: background 0.2s;
   cursor: pointer;
 }
@@ -432,10 +489,11 @@ label {
 
 /* BADGES & TAGS */
 .badge {
-  font-size: 0.72rem;
-  padding: 4px 10px;
+  font-size: 0.71rem;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
   font-weight: 600;
+  white-space: nowrap;
 }
 .badge-alta { background: var(--danger-soft); color: var(--danger); }
 .badge-media { background: #fff3d6; color: #b87e2e; }
@@ -443,7 +501,7 @@ label {
 
 /* MILESTONES PROGRESS */
 .m-bar-wrap { margin-bottom: 16px; position: relative; }
-.m-info { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 5px; }
+.m-info { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 5px; align-items: center; }
 .m-track { height: 10px; background: #eaf0eb; border-radius: var(--radius-pill); overflow: hidden; }
 .m-fill { height: 100%; background: var(--accent-green-dark); border-radius: var(--radius-pill); transition: width 0.4s; }
 
@@ -504,25 +562,25 @@ label {
 
 /* SPLIT LAYOUT */
 .split { display: flex; gap: 20px; align-items: flex-start; }
-.split .lcol { flex: 0 0 360px; }
+.split .lcol { flex: 0 0 340px; }
 .split .rcol { flex: 1; min-width: 0; }
 @media (max-width: 900px) { .split { flex-direction: column; } .split .lcol { width: 100%; } }
 
-/* TIMER POMODORO */
-.timer-wrap { display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+/* TIMER POMODORO (COMPACTO NO MODAL) */
+.timer-wrap { display: flex; flex-direction: column; align-items: center; padding: 12px 0; }
 .ring {
-  width: 220px; height: 220px; border-radius: 50%;
+  width: 210px; height: 210px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: conic-gradient(var(--accent-green-dark) calc(var(--pct,0)*1%), var(--border-color) 0);
+  background: conic-gradient(var(--accent-green-dark) calc(var(--pct, 100) * 1%), var(--border-color) 0);
   transition: background 0.3s;
 }
 .ring-inner {
-  width: 184px; height: 184px; border-radius: 50%;
+  width: 176px; height: 176px; border-radius: 50%;
   background: var(--bg-card);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-.ring-inner .t { font-size: 2.5rem; font-weight: 700; color: var(--text-main); }
-.ring-inner .m { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+.ring-inner .t { font-size: 2.3rem; font-weight: 700; color: var(--text-main); }
+.ring-inner .m { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
 
 /* TOAST FEEDBACK */
 .toast {
@@ -555,10 +613,10 @@ label {
 .modal-overlay.show { display: flex; }
 .modal {
   background: white;
-  padding: 28px;
+  padding: 26px;
   border-radius: var(--radius-lg);
-  width: 90%; max-width: 650px;
-  max-height: 85vh;
+  width: 92%; max-width: 650px;
+  max-height: 86vh;
   overflow-y: auto;
   box-shadow: var(--shadow-md);
 }
@@ -586,9 +644,29 @@ label {
   gap: 18px;
 }
 
-.matrix-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.8rem; }
-.matrix-table th, .matrix-table td { padding: 10px; border: 1px solid var(--border-color); text-align: left; vertical-align: top; }
-.matrix-table th { background: var(--bg-subtle); font-weight: 700; }
+.matrix-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.79rem; }
+.matrix-table th, .matrix-table td { padding: 9px; border: 1px solid var(--border-color); text-align: left; vertical-align: top; }
+.matrix-table th { background: var(--bg-subtle); font-weight: 700; white-space: nowrap; }
+
+.chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+  background: var(--bg-subtle);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+}
+.chart-toolbar > div { min-width: 190px; flex: 1; }
+.chart-box { position: relative; height: 300px; width: 100%; margin-bottom: 18px; }
+
+@media print {
+  .sidebar, .header, .toast, .modal-overlay, .auth-overlay, button { display: none !important; }
+  body, .dashboard-container, main, .card { background: #fff !important; box-shadow: none !important; padding: 0 !important; }
+  .split .lcol { display: none !important; }
+}
 </style>
 </head>
 <body>
@@ -614,7 +692,7 @@ label {
     </div>
   </div>
 
-  <!-- SIDEBAR NAVIGATION -->
+  <!-- SIDEBAR NAVIGATION (AGRUPADA POR CONTEXTO) -->
   <aside class="sidebar">
     <div>
       <div class="brand">
@@ -622,7 +700,7 @@ label {
         <span>Painel PhD</span>
       </div>
 
-      <!-- PERFIL DO UTILIZADOR -->
+      <!-- PERFIL DO USUÁRIO -->
       <div class="user-cloud-card" id="cloudCard">
         <div class="user-cloud-info">
           <div class="user-avatar" id="uAvatar"><i class="fa-solid fa-user"></i></div>
@@ -631,39 +709,60 @@ label {
             <div id="uEmail" style="color:var(--text-muted); font-size:0.7rem; overflow:hidden; text-overflow:ellipsis;">—</div>
           </div>
         </div>
-        <button class="btn-secondary btn-sm" onclick="logoutGoogle()" style="width:100%; margin-top:6px;">
+        <button class="btn-secondary btn-sm" onclick="logoutGoogle()" style="width:100%; margin-top:4px;">
           <i class="fa-solid fa-right-from-bracket"></i> Sair da Conta
         </button>
       </div>
 
+      <div class="nav-section-label">Rotina</div>
       <nav class="nav-group">
         <button class="nav-item active" data-tab="dash" onclick="switchTab('dash')">
           <i class="fa-solid fa-house"></i> Dashboard
         </button>
+        <button class="nav-item" data-tab="reu" onclick="switchTab('reu')">
+          <i class="fa-solid fa-users"></i> Reuniões
+        </button>
+        <button class="nav-item" data-tab="prod" onclick="switchTab('prod')">
+          <i class="fa-solid fa-award"></i> Requisitos & Produção
+        </button>
+      </nav>
+
+      <div class="nav-section-label">Bancada</div>
+      <nav class="nav-group">
         <button class="nav-item" data-tab="lab" onclick="switchTab('lab')">
           <i class="fa-solid fa-flask"></i> Caderno de Lab
         </button>
-        <button class="nav-item" data-tab="art" onclick="switchTab('art')">
-          <i class="fa-solid fa-book-open"></i> Artigos & Leituras
+        <button class="nav-item" data-tab="smp" onclick="switchTab('smp')">
+          <i class="fa-solid fa-vial"></i> Amostras
         </button>
-        <button class="nav-item" data-tab="smp" onclick="switchTab('smp')"><i class="fa-solid fa-vial"></i> Amostras</button>
-        <button class="nav-item" data-tab="cmp" onclick="switchTab('cmp')"><i class="fa-solid fa-table"></i> Comparativo</button>
-        <button class="nav-item" data-tab="cap" onclick="switchTab('cap')"><i class="fa-solid fa-map"></i> Mapa da Tese</button>
+        <button class="nav-item" data-tab="cmp" onclick="switchTab('cmp')">
+          <i class="fa-solid fa-chart-column"></i> Comparativo
+        </button>
         <button class="nav-item" data-tab="ana" onclick="switchTab('ana')">
           <i class="fa-solid fa-microscope"></i> Análises & Resultados
         </button>
+        <button class="nav-item" data-tab="reag" onclick="switchTab('reag')">
+          <i class="fa-solid fa-flask-vial"></i> Reagentes
+        </button>
+      </nav>
+
+      <div class="nav-section-label">Tese</div>
+      <nav class="nav-group">
+        <button class="nav-item" data-tab="art" onclick="switchTab('art')">
+          <i class="fa-solid fa-book-open"></i> Artigos & Leituras
+        </button>
+        <button class="nav-item" data-tab="cap" onclick="switchTab('cap')">
+          <i class="fa-solid fa-map"></i> Mapa da Tese
+        </button>
         <button class="nav-item" data-tab="note" onclick="switchTab('note')">
           <i class="fa-solid fa-note-sticky"></i> Anotações
-        </button>
-        <button class="nav-item" data-tab="pom" onclick="switchTab('pom')">
-          <i class="fa-solid fa-stopwatch"></i> Timer Pomodoro
         </button>
       </nav>
     </div>
 
     <div class="sidebar-bottom nav-group">
-      <button class="nav-item" onclick="openModal('modalBackup')">
-        <i class="fa-solid fa-database"></i> Backup / Dados
+      <button class="nav-item" onclick="openBackupModal()">
+        <i class="fa-solid fa-database"></i> Backup / Lixeira
       </button>
     </div>
   </aside>
@@ -672,7 +771,7 @@ label {
   <main>
     <header class="header">
       <div class="welcome-text">
-        <h1 id="welcomeTitle">Bem-vinda, Investigadora</h1>
+        <h1 id="welcomeTitle">Bem-vinda, Pesquisadora</h1>
         <p>Desenvolvimento de materiais carbonáceos nanoestruturados a partir de lodo têxtil para captura e conversão eletrocatalítica de CO₂</p>
       </div>
 
@@ -681,8 +780,13 @@ label {
           <i class="fa-solid fa-magnifying-glass"></i>
           <input type="text" id="globalSearch" placeholder="Pesquisar no painel..." oninput="handleGlobalSearch(this.value)">
         </div>
+
+        <button class="pom-pill-btn" onclick="openModal('modalPom')" title="Abrir Timer Pomodoro">
+          <i class="fa-solid fa-stopwatch"></i>
+          <span id="headerPomText">25:00</span>
+        </button>
         
-        <button class="icon-btn" id="notifBtn">
+        <button class="icon-btn" id="notifBtn" aria-label="Notificações">
           <i class="fa-regular fa-bell"></i>
           <span class="notification-badge"></span>
         </button>
@@ -761,17 +865,46 @@ label {
                 <button class="cal-nav-btn" onclick="changeMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
               </div>
             </div>
-            <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:12px;">Atividades do mês (dias marcados possuem tarefas)</p>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:12px;">Clique em um dia para ver ou agendar tarefas</p>
             <div class="cal-grid" id="calGrid"></div>
           </div>
 
-          <!-- NOTAS -->
+          <!-- ATALHO RÁPIDO PARA ANOTAÇÕES -->
           <div class="card">
-            <div class="section-title">Anotações Contínuas</div>
-            <textarea id="progressNote" placeholder="Escreva aqui o seu resumo do dia..." style="height:100px; resize:none;"></textarea>
-            <button class="btn-black btn-sm" onclick="saveProgress()" style="margin-top:10px;">Salvar Nota</button>
+            <div class="section-title">
+              <span>📝 Últimas Anotações</span>
+              <button class="btn-black btn-sm" onclick="switchTab('note'); openItem('note', null)">+ Nova Anotação</button>
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Todas as ideias, dúvidas e atas ficam centralizadas na aba Anotações.</p>
+            <div id="dashNotesPreview"></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB: REUNIÕES -->
+    <section class="tab-content" id="tab-reu">
+      <div class="split">
+        <div class="lcol card">
+          <div class="section-title"><span>Reuniões</span></div>
+          <input id="reuSearch" placeholder="🔍 Buscar reuniões..." oninput="renderList('reu')" style="margin-bottom:10px;">
+          <button class="btn-black btn-sm" onclick="openItem('reu', null)" style="margin-bottom:14px; width:100%;">+ Nova reunião</button>
+          <div id="reuList"></div>
+        </div>
+        <div class="rcol card"><div id="reuForm"><p style="color:var(--text-muted); font-size:0.85rem;">Selecione ou crie uma reunião de orientação.</p></div></div>
+      </div>
+    </section>
+
+    <!-- TAB: REQUISITOS & PRODUÇÃO -->
+    <section class="tab-content" id="tab-prod">
+      <div class="split">
+        <div class="lcol card">
+          <div class="section-title"><span>Requisitos & Produção</span></div>
+          <input id="prodSearch" placeholder="🔍 Buscar..." oninput="renderList('prod')" style="margin-bottom:10px;">
+          <button class="btn-black btn-sm" onclick="openItem('prod', null)" style="margin-bottom:14px; width:100%;">+ Novo item</button>
+          <div id="prodList"></div>
+        </div>
+        <div class="rcol card"><div id="prodForm"><p style="color:var(--text-muted); font-size:0.85rem;">Acompanhe requisitos do programa, bolsa, artigos e congressos.</p></div></div>
       </div>
     </section>
 
@@ -786,10 +919,79 @@ label {
           </div>
           <div id="labList"></div>
         </div>
+        <div class="rcol card"><div id="labForm"></div></div>
+      </div>
+    </section>
 
-        <div class="rcol card">
-          <div id="labForm"></div>
+    <!-- TAB: AMOSTRAS -->
+    <section class="tab-content" id="tab-smp">
+      <div class="split">
+        <div class="lcol card">
+          <div class="section-title"><span>Amostras</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+            <input id="smpSearch" placeholder="🔍 Buscar amostras..." oninput="renderList('smp')">
+            <button class="btn-black btn-sm" onclick="openItem('smp', null)">+ Nova amostra</button>
+          </div>
+          <div id="smpList"></div>
         </div>
+        <div class="rcol card"><div id="smpForm"><p style="color:var(--text-muted); font-size:0.85rem;">Cadastre amostras com dados do lote de lodo, CHNS/O, metais residuais e parâmetros de síntese.</p></div></div>
+      </div>
+    </section>
+
+    <!-- TAB: COMPARATIVO (COM GRÁFICO INTERATIVO) -->
+    <section class="tab-content" id="tab-cmp">
+      <div class="card">
+        <div class="section-title">
+          <span>Comparativo de Amostras</span>
+          <button class="btn-secondary btn-sm" onclick="exportCsv()"><i class="fa-solid fa-file-csv"></i> Exportar CSV</button>
+        </div>
+        <div class="chart-toolbar">
+          <div>
+            <label for="cmpX" style="margin-top:0;">Eixo X</label>
+            <select id="cmpX" onchange="renderCmpChart()"></select>
+          </div>
+          <div>
+            <label for="cmpY" style="margin-top:0;">Eixo Y (numérico)</label>
+            <select id="cmpY" onchange="renderCmpChart()"></select>
+          </div>
+          <div>
+            <label for="cmpType" style="margin-top:0;">Tipo de gráfico</label>
+            <select id="cmpType" onchange="renderCmpChart()">
+              <option value="bar">Barras (comparação por amostra)</option>
+              <option value="scatter">Dispersão (correlação X vs. Y)</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="cmpChartCanvas"></canvas></div>
+        <div id="cmpTable" style="overflow-x:auto;"></div>
+      </div>
+    </section>
+
+    <!-- TAB: ANÁLISES & RESULTADOS -->
+    <section class="tab-content" id="tab-ana">
+      <div class="split">
+        <div class="lcol card">
+          <div class="section-title"><span>Análises</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+            <input id="anaSearch" placeholder="🔍 Buscar por amostra, técnica..." oninput="renderList('ana')">
+            <button class="btn-black btn-sm" onclick="openItem('ana', null)">+ Registrar análise</button>
+          </div>
+          <div id="anaList"></div>
+        </div>
+        <div class="rcol card"><div id="anaForm"><p style="color:var(--text-muted); font-size:0.85rem;">Registre uma análise vinculada a uma amostra com o link da pasta e sua interpretação.</p></div></div>
+      </div>
+    </section>
+
+    <!-- TAB: REAGENTES -->
+    <section class="tab-content" id="tab-reag">
+      <div class="split">
+        <div class="lcol card">
+          <div class="section-title"><span>Reagentes</span></div>
+          <input id="reagSearch" placeholder="🔍 Buscar reagentes..." oninput="renderList('reag')" style="margin-bottom:10px;">
+          <button class="btn-black btn-sm" onclick="openItem('reag', null)" style="margin-bottom:14px; width:100%;">+ Novo reagente</button>
+          <div id="reagList"></div>
+        </div>
+        <div class="rcol card"><div id="reagForm"><p style="color:var(--text-muted); font-size:0.85rem;">Controle estoque, validade e fichas de segurança (FISPQ/SDS).</p></div></div>
       </div>
     </section>
 
@@ -799,78 +1001,62 @@ label {
         <div class="lcol card">
           <div class="section-title">
             <span>Biblioteca</span>
-            <button class="btn-secondary btn-sm" onclick="openMatrixModal()">Matriz Sintética</button>
-            <button class="btn-secondary btn-sm" onclick="exportBib()">Exportar BibTeX</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-secondary btn-sm" onclick="openMatrixModal()">Matriz</button>
+              <button class="btn-secondary btn-sm" onclick="exportBib()">BibTeX</button>
+            </div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
-            <input id="artSearch" placeholder="🔍 Buscar artigos..." oninput="renderArtList(this.value)">
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+            <input id="artSearch" placeholder="🔍 Buscar artigos ou tags..." oninput="renderArtList()">
+            <div class="filter-chips" id="artFilters">
+              <button class="chip active" onclick="setArtFilter('all', this)">Todos</button>
+              <button class="chip" onclick="setArtFilter('A Ler', this)">A Ler</button>
+              <button class="chip" onclick="setArtFilter('Lendo', this)">Lendo</button>
+              <button class="chip" onclick="setArtFilter('Fichado', this)">Fichados</button>
+              <button class="chip" onclick="setArtFilter('Alta', this)">Alta Relevância</button>
+            </div>
             <button class="btn-black btn-sm" onclick="newArt()">+ Adicionar Artigo</button>
           </div>
           <div id="artList"></div>
         </div>
-
-        <div class="rcol card">
-          <div id="artForm"></div>
-        </div>
+        <div class="rcol card"><div id="artForm"></div></div>
       </div>
     </section>
 
-    <section class="tab-content" id="tab-ana">
+    <!-- TAB: MAPA DA TESE -->
+    <section class="tab-content" id="tab-cap">
       <div class="split">
         <div class="lcol card">
-          <div class="section-title"><span>Análises</span></div>
-          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
-            <input id="anaSearch" placeholder="Buscar por amostra, técnica..." oninput="renderList('ana')">
-            <button class="btn-black btn-sm" onclick="openItem('ana', null)">Registrar análise</button>
+          <div class="section-title"><span>Mapa da Tese</span></div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+            <input id="capSearch" placeholder="🔍 Buscar capítulos..." oninput="renderList('cap')">
+            <button class="btn-black btn-sm" onclick="openItem('cap', null)">+ Novo capítulo</button>
+            <button class="btn-secondary btn-sm" onclick="suggestChapters()">Criar capítulos sugeridos</button>
           </div>
-          <div id="anaList"></div>
+          <div id="capList"></div>
         </div>
-        <div class="rcol card"><div id="anaForm"><p style="color:var(--text-muted); font-size:0.85rem;">Registre uma análise com o link da pasta e a sua interpretação.</p></div></div>
+        <div class="rcol card"><div id="capForm"><p style="color:var(--text-muted); font-size:0.85rem;">Organize os capítulos da tese e vincule artigos e análises.</p></div></div>
       </div>
     </section>
 
+    <!-- TAB: ANOTAÇÕES -->
     <section class="tab-content" id="tab-note">
       <div class="split">
         <div class="lcol card">
           <div class="section-title"><span>Anotações</span></div>
-          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
-            <input id="noteSearch" placeholder="Buscar anotações..." oninput="renderList('note')">
-            <button class="btn-black btn-sm" onclick="openItem('note', null)">Nova anotação</button>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+            <input id="noteSearch" placeholder="🔍 Buscar anotações ou tags..." oninput="renderList('note')">
+            <div class="filter-chips" id="noteFilters">
+              <button class="chip active" onclick="setNoteFilter('all', this)">Todas</button>
+              <button class="chip" onclick="setNoteFilter('Dúvida', this)">Dúvidas</button>
+              <button class="chip" onclick="setNoteFilter('Ideia', this)">Ideias</button>
+              <button class="chip" onclick="setNoteFilter('Reunião de orientação', this)">Orientação</button>
+            </div>
+            <button class="btn-black btn-sm" onclick="openItem('note', null)">+ Nova anotação</button>
           </div>
           <div id="noteList"></div>
         </div>
         <div class="rcol card"><div id="noteForm"><p style="color:var(--text-muted); font-size:0.85rem;">Guarde ideias, dúvidas e reuniões de orientação.</p></div></div>
-      </div>
-    </section>
-
-    <section class="tab-content" id="tab-smp"><div class="split">
-      <div class="lcol card"><div class="section-title"><span>Amostras</span></div>
-        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"><input id="smpSearch" placeholder="Buscar..." oninput="renderList('smp')">
-        <button class="btn-black btn-sm" onclick="openItem('smp', null)">Nova amostra</button></div><div id="smpList"></div></div>
-      <div class="rcol card"><div id="smpForm"></div></div></div></section>
-    <section class="tab-content" id="tab-cap"><div class="split">
-      <div class="lcol card"><div class="section-title"><span>Mapa da Tese</span></div>
-        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"><input id="capSearch" placeholder="Buscar..." oninput="renderList('cap')">
-        <button class="btn-black btn-sm" onclick="openItem('cap', null)">Novo capítulo</button><button class="btn-secondary btn-sm" onclick="suggestChapters()">Criar capítulos sugeridos</button></div><div id="capList"></div></div>
-      <div class="rcol card"><div id="capForm"></div></div></div></section>
-    <section class="tab-content" id="tab-cmp"><div class="card"><div class="section-title"><span>Comparativo de amostras</span><button class="btn-secondary btn-sm" onclick="exportCsv()">Exportar CSV</button></div><div id="cmpTable" style="overflow-x:auto;"></div></div></section>
-    <!-- TAB: TIMER POMODORO -->
-    <section class="tab-content" id="tab-pom">
-      <div class="card" style="max-width: 600px; margin: 0 auto; text-align: center;">
-        <div class="section-title" style="justify-content:center;">⏱ Cronômetro de Foco PhD</div>
-        <div class="timer-wrap">
-          <div class="ring" id="ring">
-            <div class="ring-inner">
-              <div class="t" id="tDisplay">25:00</div>
-              <div class="m" id="tLabel">Sessão de Foco</div>
-            </div>
-          </div>
-
-          <div style="margin-top: 25px; display: flex; gap: 12px; justify-content: center;">
-            <button class="btn-black" id="tStart" onclick="toggleTimer()">Iniciar Sessão</button>
-            <button class="btn-secondary" onclick="resetTimer()">Reiniciar</button>
-          </div>
-        </div>
       </div>
     </section>
   </main>
@@ -880,6 +1066,28 @@ label {
 <div class="toast" id="toast">
   <i class="fa-solid fa-circle-check" style="color: #4cd964;"></i>
   <span id="toastMsg">Ação realizada!</span>
+</div>
+
+<!-- MODAL TIMER POMODORO COMPACTO -->
+<div class="modal-overlay" id="modalPom">
+  <div class="modal" style="max-width:380px; text-align:center;">
+    <div class="section-title">
+      <span>⏱ Timer Pomodoro</span>
+      <button class="btn-secondary btn-sm" onclick="closeModal('modalPom')">Fechar</button>
+    </div>
+    <div class="timer-wrap">
+      <div class="ring" id="ring">
+        <div class="ring-inner">
+          <div class="t" id="tDisplay">25:00</div>
+          <div class="m" id="tLabel">Sessão de Foco</div>
+        </div>
+      </div>
+      <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
+        <button class="btn-black" id="tStart" onclick="toggleTimer()">Iniciar</button>
+        <button class="btn-secondary" onclick="resetTimer()">Reiniciar</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL NOVO MARCO -->
@@ -898,6 +1106,10 @@ label {
       <div>
         <label>Data Final (Prazo)</label>
         <input type="date" id="msEndDate">
+      </div>
+      <div class="full">
+        <label>Progresso manual concluído (%) — deixe vazio para usar o tempo decorrido</label>
+        <input type="number" id="msManualPct" min="0" max="100" placeholder="Ex: 30">
       </div>
     </div>
     <div style="display:flex; gap:10px; margin-top:20px;">
@@ -925,6 +1137,7 @@ label {
         <label>Categoria</label>
         <select id="editTaskCat">
           <option value="Lab">🧪 Lab</option>
+          <option value="Reunião">👥 Reunião</option>
           <option value="Artigo">📄 Artigo</option>
           <option value="Escrita">✍️ Escrita</option>
           <option value="Burocracia">📋 Burocracia</option>
@@ -948,7 +1161,7 @@ label {
 
 <!-- MODAL MATRIZ DE LEITURA -->
 <div class="modal-overlay" id="modalMatrix">
-  <div class="modal" style="max-width: 900px;">
+  <div class="modal" style="max-width: 920px;">
     <div class="section-title">
       <span>📊 Matriz Sintética de Leitura</span>
       <button class="btn-secondary btn-sm" onclick="closeModal('modalMatrix')">Fechar</button>
@@ -957,44 +1170,52 @@ label {
   </div>
 </div>
 
-<!-- MODAL BACKUP -->
+<!-- MODAL BACKUP & LIXEIRA -->
 <div class="modal-overlay" id="modalBackup">
   <div class="modal">
-    <div class="section-title">💾 Backup & Dados</div>
-    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:15px;">Guarde seus dados com segurança localmente no seu computador ou restaure um backup existente.</p>
+    <div class="section-title">
+      <span>💾 Backup, Dados & Lixeira</span>
+      <button class="btn-secondary btn-sm" onclick="closeModal('modalBackup')">Fechar</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Guarde seus dados com segurança localmente ou restaure itens excluídos recentemente.</p>
     
-    <div style="display:flex; flex-direction:column; gap:12px;">
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
       <button class="btn-black" onclick="exportBackup()" style="width:100%;">Exportar Backup (JSON)</button>
-      
-      <label>Restaurar de arquivo JSON</label>
+      <label style="margin-top:4px;">Restaurar de arquivo JSON</label>
       <input type="file" id="importFileInput" accept=".json" onchange="importBackup(event)">
-      
-      <button class="btn-secondary" onclick="closeModal('modalBackup')" style="width:100%; margin-top:10px;">Fechar</button>
+    </div>
+
+    <div style="border-top:1px solid var(--border-color); padding-top:14px;">
+      <h4 style="font-size:0.9rem; margin-bottom:10px;">🗑️ Lixeira</h4>
+      <div id="lixList" style="max-height:220px; overflow-y:auto;"></div>
     </div>
   </div>
 </div>
 
-<div class="modal-overlay" id="modalDay"><div class="modal" style="max-width:420px;">
-  <div class="section-title"><span id="dayTitle"></span><button class="btn-secondary btn-sm" onclick="closeModal('modalDay')">Fechar</button></div>
-  <div id="dayList"></div>
-  <label for="dayTask">Nova tarefa</label><input id="dayTask">
-  <label for="dayCat">Categoria</label><select id="dayCat"><option>Reunião</option><option selected>Lab</option><option>Artigo</option><option>Escrita</option><option>Burocracia</option></select>
-  <label for="dayPrio">Prioridade</label><select id="dayPrio"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select>
-  <label for="dayRepeat">Repetir</label><select id="dayRepeat"><option value="0">Não repetir</option><option value="7">Toda semana (12 vezes)</option><option value="14">A cada 2 semanas (12 vezes)</option></select>
-  <button class="btn-black" onclick="addDayTask()" style="margin-top:15px; width:100%;">Adicionar tarefa</button>
-</div></div>
+<!-- MODAL TAREFAS DO DIA -->
+<div class="modal-overlay" id="modalDay">
+  <div class="modal" style="max-width:420px;">
+    <div class="section-title"><span id="dayTitle"></span><button class="btn-secondary btn-sm" onclick="closeModal('modalDay')">Fechar</button></div>
+    <div id="dayList"></div>
+    <label for="dayTask">Nova tarefa</label><input id="dayTask">
+    <label for="dayCat">Categoria</label><select id="dayCat"><option>Reunião</option><option selected>Lab</option><option>Artigo</option><option>Escrita</option><option>Burocracia</option></select>
+    <label for="dayPrio">Prioridade</label><select id="dayPrio"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select>
+    <label for="dayRepeat">Repetir</label><select id="dayRepeat"><option value="0">Não repetir</option><option value="7">Toda semana (12 vezes)</option><option value="14">A cada 2 semanas (12 vezes)</option></select>
+    <button class="btn-black" onclick="addDayTask()" style="margin-top:15px; width:100%;">Adicionar tarefa</button>
+  </div>
+</div>
 
 <script>
 // ==========================================
 // CONFIGURAÇÃO DO FIREBASE
 // ==========================================
 const firebaseConfig = {
-  apiKey: "AIzaSyBrDMWwEbbPim4-xM6IPcUh0H2LFQUwZD0",
-  authDomain: "doutorado-gisela.firebaseapp.com",
-  projectId: "doutorado-gisela",
-  storageBucket: "doutorado-gisela.firebasestorage.app",
-  messagingSenderId: "730904451710",
-  appId: "1:730904451710:web:392e578a9804e5c88e962f"
+  apiKey: "AIzaSyBrDMWwEbbPim4-xM6IPcUh0H2LFQUwZD0",
+  authDomain: "doutorado-gisela.firebaseapp.com",
+  projectId: "doutorado-gisela",
+  storageBucket: "doutorado-gisela.firebasestorage.app",
+  messagingSenderId: "730904451710",
+  appId: "1:730904451710:web:392e578a9804e5c88e962f"
 };
 
 let firebaseActive = false;
@@ -1009,133 +1230,158 @@ try {
   console.error("Erro na inicialização do Firebase", e);
 }
 
-// --- VARIÁVEIS DE ESTADO (Com carregamento do Cache Local primeiro) ---
+// --- VARIÁVEIS DE ESTADO ---
 let userKey = '', loadedUid = null;
 const ls_get = (k, d) => JSON.parse(localStorage.getItem(userKey + k) || JSON.stringify(d));
 const ls_set = (k, v) => localStorage.setItem(userKey + k, JSON.stringify(v));
 const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
 
 let tasks = ls_get('phd_tasks', []);
 let milestones = ls_get('phd_milestones', [
-  { id: uid(), title: 'Exame de Qualificação', startDate: '2025-01-01', endDate: '2026-12-31' },
-  { id: uid(), title: 'Coleta de Dados de Campo', startDate: '2026-01-01', endDate: '2027-06-30' }
+  { id: uid(), title: 'Exame de Qualificação', startDate: '2025-01-01', endDate: '2026-12-31', manualPct: null },
+  { id: uid(), title: 'Coleta de Dados Experimentais', startDate: '2026-01-01', endDate: '2027-06-30', manualPct: null }
 ]);
 let labEntries = ls_get('phd_labs', []);
 let articles = ls_get('phd_arts', []);
+let notes = ls_get('phd_notes', []);
+let analyses = ls_get('phd_analyses', []);
+let samples = ls_get('phd_samples', []);
+let chapters = ls_get('phd_chapters', []);
+let meetings = ls_get('phd_meetings', []);
+let production = ls_get('phd_production', []);
+let reagents = ls_get('phd_reagents', []);
+let trash = ls_get('phd_trash', []);
+
 let selectedLabId = null;
 let selectedArtId = null;
+let artFilter = 'all';
+let noteFilter = 'all';
+let cmpChartInstance = null;
 
-// Sincronização Dupla: Salva no LocalStorage E no Firebase simultaneamente
-// --- SINCRONIZAÇÃO: um documento por item ---
-let meetings = [], production = [], reagents = [], trash = [], samples = [], chapters = [], remote = {}, ready = false, waiting;
+// --- SINCRONIZAÇÃO OTIMIZADA POR COLEÇÃO (ENVIA APENAS O QUE MUDOU) ---
+let remote = {}, ready = false;
 const COLS = {
-  tasks:[()=>tasks, v=>tasks=v, 'phd_tasks'], milestones:[()=>milestones, v=>milestones=v, 'phd_milestones'],
-  labEntries:[()=>labEntries, v=>labEntries=v, 'phd_labs'], articles:[()=>articles, v=>articles=v, 'phd_arts'],
-  notes:[()=>notes, v=>notes=v, 'phd_notes'], analyses:[()=>analyses, v=>analyses=v, 'phd_analyses'],
-  samples:[()=>samples, v=>samples=v, 'phd_samples'], chapters:[()=>chapters, v=>chapters=v, 'phd_chapters'],
-  meetings:[()=>meetings, v=>meetings=v, 'phd_meetings'], production:[()=>production, v=>production=v, 'phd_production'],
-  reagents:[()=>reagents, v=>reagents=v, 'phd_reagents'], trash:[()=>trash, v=>trash=v, 'phd_trash']
+  tasks:      [() => tasks,      v => tasks = v,      'phd_tasks'],
+  milestones: [() => milestones, v => milestones = v, 'phd_milestones'],
+  labEntries: [() => labEntries, v => labEntries = v, 'phd_labs'],
+  articles:   [() => articles,   v => articles = v,   'phd_arts'],
+  notes:      [() => notes,      v => notes = v,      'phd_notes'],
+  analyses:   [() => analyses,   v => analyses = v,   'phd_analyses'],
+  samples:    [() => samples,    v => samples = v,    'phd_samples'],
+  chapters:   [() => chapters,   v => chapters = v,   'phd_chapters'],
+  meetings:   [() => meetings,   v => meetings = v,   'phd_meetings'],
+  production: [() => production, v => production = v, 'phd_production'],
+  reagents:   [() => reagents,   v => reagents = v,   'phd_reagents'],
+  trash:      [() => trash,      v => trash = v,      'phd_trash']
 };
 const stable = o => JSON.stringify(o, (k,v) => v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const userDoc = () => db.collection('users').doc(currentUser.uid);
 const cloudError = err => { console.error(err); showToast('⚠️ Erro na nuvem. Verifique as regras do Firebase.'); };
 
-function syncState() {
-  const note = document.getElementById('progressNote').value;
-  for (const [name,[get,,key]] of Object.entries(COLS)) {
-    const list = get();
-    // _c guarda a ordem de cada item
-    list.forEach((it,i) => { it.id = it.id || uid(); if (it._c === undefined) it._c = i ? list[i-1]._c + 1 : (list.find(x => x._c !== undefined)?._c ?? 1) - 1; });
-    if (name !== 'trash') ls_get(key, []).filter(o => o.id && !list.some(x => x.id === o.id))
-      .forEach(item => trash.unshift({ id: uid(), col: name, item, at: today() }));
-    ls_set(key, list);
-    if (!ready || !currentUser) continue;
-    const old = remote[name], ref = userDoc().collection(name), ids = new Set();
-    list.forEach(it => {
-      const id = String(it.id), s = stable(it); ids.add(id);
-      if (old.get(id) !== s) { old.set(id, s); ref.doc(id).set(JSON.parse(s)).catch(e => { old.delete(id); cloudError(e); }); }
-    });
-    [...old.keys()].filter(id => !ids.has(id)).forEach(id => { old.delete(id); ref.doc(id).delete().catch(cloudError); });
+function syncCollection(name) {
+  const [get,, key] = COLS[name];
+  const list = get();
+  list.forEach((it, i) => {
+    it.id = it.id || uid();
+    if (it._c === undefined) it._c = i ? list[i-1]._c + 1 : (list.find(x => x._c !== undefined)?._c ?? 1) - 1;
+  });
+  if (name !== 'trash') {
+    const removed = ls_get(key, []).filter(o => o.id && !list.some(x => x.id === o.id));
+    if (removed.length) {
+      removed.forEach(item => trash.unshift({ id: uid(), col: name, item, at: today() }));
+      syncCollection('trash');
+    }
   }
-  ls_set('phd_note', note);
-  if (ready && currentUser) userDoc().set({ note, v2: true }, { merge: true }).catch(cloudError);
+  ls_set(key, list);
+  if (!ready || !currentUser) return;
+  const old = remote[name] || (remote[name] = new Map());
+  const ref = userDoc().collection(name), ids = new Set();
+  list.forEach(it => {
+    const id = String(it.id), s = stable(it); ids.add(id);
+    if (old.get(id) !== s) {
+      old.set(id, s);
+      ref.doc(id).set(JSON.parse(s)).catch(e => { old.delete(id); cloudError(e); });
+    }
+  });
+  [...old.keys()].filter(id => !ids.has(id)).forEach(id => {
+    old.delete(id);
+    ref.doc(id).delete().catch(cloudError);
+  });
+  if (name === 'trash') renderTrash();
 }
 
-// Copia os dados do formato antigo (listas em um único documento); o original é mantido
+function syncState() {
+  Object.keys(COLS).forEach(syncCollection);
+}
+
 async function migrate() {
   const data = (await userDoc().get({ source: 'server' })).data();
   if (!data) return;
   if (!data.v2) {
     for (const name of Object.keys(COLS)) {
-      for (const [i,it] of (data[name] || []).entries()) {
+      for (const [i, it] of (data[name] || []).entries()) {
         const id = String(it.id || uid());
         await userDoc().collection(name).doc(id).set(JSON.parse(JSON.stringify({ ...it, id, _c: i })));
       }
     }
     await userDoc().set({ v2: true }, { merge: true });
   }
-  if (data.note !== undefined) { document.getElementById('progressNote').value = data.note; ls_set('phd_note', data.note); }
 }
 
 function listen() {
   const pending = new Set(Object.keys(COLS));
-  for (const [name,[,set,key]] of Object.entries(COLS)) {
+  for (const [name, [, set, key]] of Object.entries(COLS)) {
     remote[name] = new Map();
     userDoc().collection(name).onSnapshot({ includeMetadataChanges: true }, snap => {
       if (!ready && snap.metadata.fromCache) return;
-      const list = snap.docs.map(d => d.data()).sort((a,b) => a._c - b._c);
+      const list = snap.docs.map(d => d.data()).sort((a,b) => (a._c ?? 0) - (b._c ?? 0));
       remote[name] = new Map(list.map(it => [String(it.id), stable(it)]));
       set(list); ls_set(key, list); pending.delete(name);
       if (!pending.size) {
-        if (!ready) { ready = true; document.getElementById('authOverlay').style.display = 'none'; showToast(Date.now() - ls_get('phd_lastBackup', 0) > 7*864e5 ? 'Sincronizado. Faz mais de 7 dias sem backup neste navegador.' : 'Painel sincronizado!'); }
+        if (!ready) {
+          ready = true;
+          document.getElementById('authOverlay').style.display = 'none';
+          showToast(Date.now() - ls_get('phd_lastBackup', 0) > 7*864e5
+            ? 'Sincronizado. Faz mais de 7 dias sem backup neste navegador.'
+            : 'Painel sincronizado!');
+        }
         renderAll();
       }
     }, cloudError);
   }
-  userDoc().onSnapshot(d => {
-    const note = d.data()?.note, el = document.getElementById('progressNote');
-    if (note !== undefined && document.activeElement !== el) { el.value = note; ls_set('phd_note', note); }
-  }, cloudError);
 }
 
 // --- LOGIN E SESSÃO OBRIGATÓRIA ---
 function loginGoogle() {
-  if (!firebaseActive) {
-    alert("Erro na inicialização do Firebase. Verifique a sua ligação.");
-    return;
-  }
+  if (!firebaseActive) { alert("Erro na inicialização do Firebase. Verifique sua conexão."); return; }
   const provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider).catch(err => {
-    showToast("Erro de autenticação: " + err.message);
-  });
+  auth.signInWithPopup(provider).catch(err => showToast("Erro de autenticação: " + err.message));
 }
 
 function logoutGoogle() {
-  if (auth) {
-    auth.signOut().then(() => {
-      showToast("Sessão encerrada com segurança.");
-    });
-  }
+  if (auth) auth.signOut().then(() => showToast("Sessão encerrada com segurança."));
 }
 
-// Carrega somente o cache do usuário que entrou
 function loadUser(id) {
   loadedUid = id;
   userKey = id + ':';
   tasks = ls_get('phd_tasks', []);
   milestones = ls_get('phd_milestones', [
-  { id: uid(), title: 'Exame de Qualificação', startDate: '2025-01-01', endDate: '2026-12-31' },
-  { id: uid(), title: 'Coleta de Dados de Campo', startDate: '2026-01-01', endDate: '2027-06-30' }
-]);
+    { id: uid(), title: 'Exame de Qualificação', startDate: '2025-01-01', endDate: '2026-12-31', manualPct: null },
+    { id: uid(), title: 'Coleta de Dados Experimentais', startDate: '2026-01-01', endDate: '2027-06-30', manualPct: null }
+  ]);
   labEntries = ls_get('phd_labs', []);
   articles = ls_get('phd_arts', []);
   notes = ls_get('phd_notes', []);
   analyses = ls_get('phd_analyses', []);
   samples = ls_get('phd_samples', []);
   chapters = ls_get('phd_chapters', []);
-  meetings = ls_get('phd_meetings', []); production = ls_get('phd_production', []);
-  reagents = ls_get('phd_reagents', []); trash = ls_get('phd_trash', []);
-  document.getElementById('progressNote').value = ls_get('phd_note', '');
+  meetings = ls_get('phd_meetings', []);
+  production = ls_get('phd_production', []);
+  reagents = ls_get('phd_reagents', []);
+  trash = ls_get('phd_trash', []);
   renderAll();
 }
 
@@ -1155,8 +1401,10 @@ function initCloudSync() {
     if (user.photoURL) av.innerHTML = `<img src="${esc(user.photoURL)}" style="width:100%; height:100%; object-fit:cover;">`;
     else av.innerText = first[0];
     showToast('Sincronizando...');
-    // a tela só é liberada depois que a nuvem responde
-    migrate().then(listen).catch(err => { cloudError(err); alert('Não foi possível sincronizar. Confira a conexão e as regras do Firestore e recarregue a página.'); });
+    migrate().then(listen).catch(err => {
+      cloudError(err);
+      alert('Não foi possível sincronizar. Confira a conexão e as regras do Firestore e recarregue a página.');
+    });
   });
 }
 
@@ -1169,16 +1417,14 @@ function showToast(message) {
 }
 
 function switchTab(tabId) {
-  document.querySelectorAll('.nav-item').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tabId);
-  });
-  document.querySelectorAll('.tab-content').forEach(tab => {
-    tab.classList.toggle('active', tab.id === 'tab-' + tabId);
-  });
+  document.querySelectorAll('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+  document.querySelectorAll('.tab-content').forEach(tab => tab.classList.toggle('active', tab.id === 'tab-' + tabId));
+  if (tabId === 'cmp') renderCmpChart();
 }
 
 function openModal(id) { document.getElementById(id).classList.add('show'); }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function openBackupModal() { renderTrash(); openModal('modalBackup'); }
 
 const notifBtn = document.getElementById('notifBtn');
 const notifDropdown = document.getElementById('notifDropdown');
@@ -1194,11 +1440,11 @@ function updateStats() {
   document.getElementById('notifArticlesCount').innerText = `${articles.length} artigos na biblioteca`;
 
   const sortedWithDates = pendingTasks.filter(t => t.due).sort((a,b) => new Date(a.due) - new Date(b.due));
-  if(sortedWithDates.length > 0) {
+  if (sortedWithDates.length > 0) {
     const nextDue = sortedWithDates[0];
-    const d = new Date(nextDue.due);
+    const d = new Date(nextDue.due + 'T12:00:00');
     document.getElementById('stDeadline').innerText = `${d.getDate()}/${d.getMonth()+1}`;
-    document.getElementById('notifNextTask').innerText = `Próximo prazo: ${esc(nextDue.title)} (${d.getDate()}/${d.getMonth()+1})`;
+    document.getElementById('notifNextTask').innerText = `Próximo prazo: ${nextDue.title} (${d.getDate()}/${d.getMonth()+1})`;
   } else {
     document.getElementById('stDeadline').innerText = "—";
     document.getElementById('notifNextTask').innerText = "Nenhuma tarefa pendente com prazo";
@@ -1209,33 +1455,38 @@ function calcProgress(startDateStr, endDateStr) {
   if (!startDateStr || !endDateStr) return 0;
   const start = new Date(startDateStr).getTime();
   const end = new Date(endDateStr).getTime();
-  const today = new Date().getTime();
+  const now = Date.now();
   if (isNaN(start) || isNaN(end) || start >= end) return 0;
-  if (today <= start) return 0;
-  if (today >= end) return 100;
-  return Math.max(0, Math.min(100, Math.round(((today - start) / (end - start)) * 100)));
+  if (now <= start) return 0;
+  if (now >= end) return 100;
+  return Math.max(0, Math.min(100, Math.round(((now - start) / (end - start)) * 100)));
 }
 
 function formatDate(dStr) {
-  if(!dStr) return '';
+  if (!dStr) return '';
   const parts = dStr.split('-');
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dStr;
 }
 
-// --- MARCOS DO DOUTORADO ---
+// --- MARCOS DO DOUTORADO (TEMPO DECORRIDO OU MANUAL) ---
 function renderMilestones() {
   const box = document.getElementById('milestoneList');
-  if(milestones.length === 0) {
+  if (!milestones.length) {
     box.innerHTML = `<p style="font-size:0.8rem; color:var(--text-muted);">Nenhum marco cadastrado.</p>`;
     return;
   }
   box.innerHTML = milestones.map(m => {
-    let pct = (m.startDate && m.endDate) ? calcProgress(m.startDate, m.endDate) : (m.pct || 0);
+    const isManual = m.manualPct !== null && m.manualPct !== undefined && m.manualPct !== '';
+    const pct = isManual ? Math.max(0, Math.min(100, Number(m.manualPct))) : calcProgress(m.startDate, m.endDate);
+    const labelType = isManual ? 'concluído' : 'do prazo decorrido';
     return `
       <div class="m-bar-wrap">
         <div class="m-info">
-          <span><strong>${esc(m.title)}</strong></span>
-          <span>${pct}% <i class="fa-solid fa-trash" style="cursor:pointer; color:var(--danger); font-size:0.75rem; margin-left:6px;" onclick="deleteMilestone('${m.id}')"></i></span>
+          <span><strong>${esc(m.title)}</strong> <small style="color:var(--text-muted);">(${pct}% ${labelType})</small></span>
+          <span>
+            <i class="fa-solid fa-pen" style="cursor:pointer; color:var(--text-muted); font-size:0.75rem; margin-right:6px;" title="Atualizar % concluído" onclick="editMilestonePct('${m.id}')"></i>
+            <i class="fa-solid fa-trash" style="cursor:pointer; color:var(--danger); font-size:0.75rem;" onclick="deleteMilestone('${m.id}')"></i>
+          </span>
         </div>
         <div class="m-track"><div class="m-fill" style="width:${pct}%"></div></div>
         <div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">${formatDate(m.startDate)} até ${formatDate(m.endDate)}</div>
@@ -1245,37 +1496,48 @@ function renderMilestones() {
 }
 
 function saveMilestone() {
-  const title = document.getElementById('msTitle').value;
+  const title = document.getElementById('msTitle').value.trim();
   const startDate = document.getElementById('msStartDate').value;
   const endDate = document.getElementById('msEndDate').value;
-  if(!title || !startDate || !endDate) { showToast("Preencha todos os campos!"); return; }
-  milestones.push({ id: uid(), title, startDate, endDate });
-  syncState();
+  const manualRaw = document.getElementById('msManualPct').value.trim();
+  if (!title || !startDate || !endDate) { showToast("Preencha título e datas!"); return; }
+  milestones.push({ id: uid(), title, startDate, endDate, manualPct: manualRaw === '' ? null : Number(manualRaw) });
+  document.getElementById('msTitle').value = '';
+  document.getElementById('msManualPct').value = '';
+  syncCollection('milestones');
   renderMilestones();
   closeModal('modalMilestone');
   showToast("Marco adicionado!");
 }
 
+function editMilestonePct(id) {
+  const m = milestones.find(x => x.id === id);
+  if (!m) return;
+  const val = prompt(`Percentual real concluído para "${m.title}" (0 a 100).\nDeixe vazio para voltar a exibir o tempo decorrido:`, m.manualPct ?? '');
+  if (val === null) return;
+  m.manualPct = val.trim() === '' ? null : Math.max(0, Math.min(100, Number(val)));
+  syncCollection('milestones');
+  renderMilestones();
+}
+
 function deleteMilestone(id) {
   milestones = milestones.filter(m => m.id !== id);
-  syncState();
+  syncCollection('milestones');
   renderMilestones();
   showToast("Marco removido.");
 }
 
 // --- TAREFAS ---
 function addTask() {
-  const title = document.getElementById('taskTitle').value;
+  const title = document.getElementById('taskTitle').value.trim();
   const due = document.getElementById('taskDue').value;
   const cat = document.getElementById('taskCat').value;
   const prio = document.getElementById('taskPrio').value;
-
-  if(!title) { showToast("Insira o título da tarefa!"); return; }
-
+  if (!title) { showToast("Insira o título da tarefa!"); return; }
   tasks.push({ id: uid(), title, due, cat, prio, done: false });
   document.getElementById('taskTitle').value = '';
   document.getElementById('taskDue').value = '';
-  syncState();
+  syncCollection('tasks');
   renderTasks();
   renderCalendar();
   updateStats();
@@ -1285,7 +1547,7 @@ function addTask() {
 function openEditTask(id, event) {
   event.stopPropagation();
   const t = tasks.find(item => item.id === id);
-  if(!t) return;
+  if (!t) return;
   document.getElementById('editTaskId').value = t.id;
   document.getElementById('editTaskTitle').value = t.title;
   document.getElementById('editTaskDue').value = t.due || '';
@@ -1296,16 +1558,15 @@ function openEditTask(id, event) {
 
 function saveTaskEdit() {
   const id = document.getElementById('editTaskId').value;
-  const title = document.getElementById('editTaskTitle').value;
-  if(!title) return;
-
+  const title = document.getElementById('editTaskTitle').value.trim();
+  if (!title) return;
   tasks = tasks.map(t => t.id === id ? {
-    ...t, title, due: document.getElementById('editTaskDue').value,
+    ...t, title,
+    due: document.getElementById('editTaskDue').value,
     cat: document.getElementById('editTaskCat').value,
     prio: document.getElementById('editTaskPrio').value
   } : t);
-
-  syncState();
+  syncCollection('tasks');
   renderTasks();
   renderCalendar();
   updateStats();
@@ -1314,8 +1575,8 @@ function saveTaskEdit() {
 }
 
 function toggleTask(id) {
-  tasks = tasks.map(t => t.id === id ? {...t, done: !t.done, doneAt: t.done ? '' : today()} : t);
-  syncState();
+  tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done, doneAt: t.done ? '' : today() } : t);
+  syncCollection('tasks');
   renderTasks();
   renderCalendar();
   updateStats();
@@ -1324,17 +1585,17 @@ function toggleTask(id) {
 function deleteTask(id, e) {
   e.stopPropagation();
   tasks = tasks.filter(t => t.id !== id);
-  syncState();
+  syncCollection('tasks');
   renderTasks();
   renderCalendar();
   updateStats();
-  showToast("Tarefa removida.");
+  showToast("Tarefa movida para a lixeira.");
 }
 
 function renderTasks(filterQuery = '') {
   const box = document.getElementById('taskList');
   let filtered = filterQuery ? tasks.filter(t => t.title.toLowerCase().includes(filterQuery)) : tasks;
-  if(filtered.length === 0) {
+  if (!filtered.length) {
     box.innerHTML = `<p style="font-size:0.8rem; color:var(--text-muted); text-align:center; padding:10px;">Nenhuma tarefa encontrada.</p>`;
     return;
   }
@@ -1356,16 +1617,25 @@ function renderTasks(filterQuery = '') {
   `).join('');
 }
 
-function saveProgress() {
-  syncState();
-  showToast("Anotação salva!");
+function renderDashNotesPreview() {
+  const box = document.getElementById('dashNotesPreview');
+  const recent = [...notes].sort((a,b) => (b.date||'').localeCompare(a.date||'')).slice(0, 4);
+  box.innerHTML = recent.map(n => `
+    <div class="row-item" onclick="switchTab('note'); openItem('note','${n.id}')">
+      <div>
+        <div style="font-weight:600; font-size:0.85rem;">${esc(n.title)}</div>
+        <div style="font-size:0.73rem; color:var(--text-muted);">${esc(n.type || 'Geral')} ${n.date ? '• ' + formatDate(n.date) : ''}</div>
+      </div>
+      <i class="fa-solid fa-chevron-right" style="color:var(--text-muted); font-size:0.75rem;"></i>
+    </div>
+  `).join('') || '<p style="font-size:0.8rem; color:var(--text-muted);">Nenhuma anotação registrada ainda.</p>';
 }
 
 // --- CADERNO DE LAB ---
 function renderLabList(filterQuery = '') {
   const box = document.getElementById('labList');
-  let filtered = filterQuery ? labEntries.filter(l => l.title.toLowerCase().includes(filterQuery)) : labEntries;
-  if(filtered.length === 0) {
+  let filtered = filterQuery ? labEntries.filter(l => matches(l, filterQuery)) : labEntries;
+  if (!filtered.length) {
     box.innerHTML = `<p style="font-size:0.8rem; color:var(--text-muted); padding:10px;">Nenhum experimento.</p>`;
     return;
   }
@@ -1386,7 +1656,7 @@ function renderLabList(filterQuery = '') {
             <div style="font-weight:600; font-size:0.88rem;">${esc(l.title || 'Sem título')}</div>
             <div style="font-size:0.75rem; color:var(--text-muted);">${esc(l.category || 'Geral')}</div>
           </div>
-          <span class="badge badge-${l.status === 'Concluído' ? 'baixa' : 'media'}">${l.status}</span>
+          <span class="badge badge-${l.status === 'Concluído' ? 'baixa' : 'media'}">${esc(l.status)}</span>
         </div>
       `;
     });
@@ -1398,19 +1668,28 @@ function selectLab(id) {
   selectedLabId = id;
   renderLabForm(labEntries.find(l => l.id === id));
   renderLabList();
+  const hist = labEntries.find(l => l.id === id)?.hist || [];
+  if (hist.length) {
+    document.getElementById('labForm').insertAdjacentHTML('beforeend',
+      `<details style="margin-top:15px;"><summary style="cursor:pointer; font-size:0.82rem; font-weight:600;">Versões anteriores (${hist.length})</summary>${[...hist].reverse().map(v =>
+        `<p style="white-space:pre-wrap; font-size:0.8rem; margin-top:10px; padding:8px; background:var(--bg-subtle); border-radius:8px;"><strong>${esc(v.savedAt)}: ${esc(v.title)}</strong>\nProtocolo: ${esc(v.protocol)}\nResultados: ${esc(v.results)}</p>`).join('')}</details>`
+    );
+  }
 }
+
 function newLab() {
   selectedLabId = null;
-  renderLabForm({ id: null, title: '', date: new Date().toISOString().split('T')[0], category: 'Bancada', status: 'Em Andamento', protocol: '', results: '' });
+  renderLabForm({ id: null, title: '', date: today(), category: 'Bancada', status: 'Em Andamento', sampleId: '', protocol: '', results: '' });
   renderLabList();
 }
 
 function renderLabForm(entry = null) {
   const formBox = document.getElementById('labForm');
-  if(!entry) {
+  if (!entry) {
     formBox.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Selecione um experimento ou crie um novo.</p>`;
     return;
   }
+  const smpOptions = [['', 'Nenhuma amostra vinculada'], ...samples.map(s => [s.id, s.title])];
   formBox.innerHTML = `
     <div class="section-title">
       <span>🧪 ${entry.id ? 'Editar Experimento' : 'Novo Experimento'}</span>
@@ -1427,54 +1706,67 @@ function renderLabForm(entry = null) {
           <option value="Campo" ${entry.category==='Campo'?'selected':''}>🌿 Campo</option>
         </select>
       </div>
-      <div class="full"><label>Status</label>
+      <div><label>Amostra Vinculada</label>
+        <select id="lSampleId">${smpOptions.map(([v,t]) => `<option value="${esc(v)}" ${entry.sampleId===v?'selected':''}>${esc(t)}</option>`).join('')}</select>
+      </div>
+      <div><label>Status</label>
         <select id="lStatus">
           <option value="Planejado" ${entry.status==='Planejado'?'selected':''}>Planejado</option>
           <option value="Em Andamento" ${entry.status==='Em Andamento'?'selected':''}>Em Andamento</option>
           <option value="Concluído" ${entry.status==='Concluído'?'selected':''}>Concluído</option>
         </select>
       </div>
-      <div class="full"><label>Protocolo</label><textarea id="lProtocol" style="height:80px; resize:none;">${esc(entry.protocol || '')}</textarea></div>
-      <div class="full"><label>Resultados</label><textarea id="lResults" style="height:80px; resize:none;">${esc(entry.results || '')}</textarea></div>
+      <div class="full"><label>Protocolo</label><textarea id="lProtocol" style="height:100px; resize:vertical;">${esc(entry.protocol || '')}</textarea></div>
+      <div class="full"><label>Resultados</label><textarea id="lResults" style="height:100px; resize:vertical;">${esc(entry.results || '')}</textarea></div>
     </div>
     <button class="btn-black" onclick="saveLab()" style="margin-top:15px; width:100%;">Salvar Experimento</button>
   `;
 }
 
 function saveLab() {
-  const title = document.getElementById('lTitle').value;
-  if(!title) return;
+  const title = document.getElementById('lTitle').value.trim();
+  if (!title) return showToast('Dê um título ao experimento.');
   const labData = {
     id: selectedLabId || uid(),
-    title, date: document.getElementById('lDate').value,
+    title,
+    date: document.getElementById('lDate').value,
     category: document.getElementById('lCat').value,
+    sampleId: document.getElementById('lSampleId').value,
     status: document.getElementById('lStatus').value,
     protocol: document.getElementById('lProtocol').value,
     results: document.getElementById('lResults').value
   };
-
   const old = labEntries.find(l => l.id === selectedLabId);
   if (old) { const { hist = [], ...prev } = old; labData.hist = [...hist, { ...prev, savedAt: new Date().toLocaleString('pt-BR') }].slice(-20); }
-
-  if(selectedLabId) { labEntries = labEntries.map(l => l.id === selectedLabId ? labData : l); }
+  if (selectedLabId) labEntries = labEntries.map(l => l.id === selectedLabId ? labData : l);
   else { labEntries.unshift(labData); selectedLabId = labData.id; }
-
-  syncState(); renderLabList(); renderLabForm(labData); updateStats();
+  syncCollection('labEntries'); renderLabList(); selectLab(labData.id); updateStats();
   showToast("Experimento salvo!");
 }
 
 function deleteLab(id) {
   labEntries = labEntries.filter(l => l.id !== id);
   selectedLabId = null;
-  syncState(); renderLabList(); renderLabForm(null); updateStats();
-  showToast("Experimento excluído.");
+  syncCollection('labEntries'); renderLabList(); renderLabForm(null); updateStats();
+  showToast("Experimento movido para a lixeira.");
 }
 
-// --- ARTIGOS & BIBLIOTECA ---
-function renderArtList(filterQuery = '') {
+// --- ARTIGOS & BIBLIOTECA (COM FILTROS RÁPIDOS) ---
+function setArtFilter(f, btn) {
+  artFilter = f;
+  document.querySelectorAll('#artFilters .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderArtList();
+}
+
+function renderArtList(filterQuery) {
   const box = document.getElementById('artList');
-  let filtered = filterQuery ? articles.filter(a => matches(a, filterQuery)) : articles;
-  if(filtered.length === 0) {
+  const q = filterQuery ?? document.getElementById('artSearch').value;
+  let filtered = articles.filter(a => matches(a, q));
+  if (artFilter === 'Alta') filtered = filtered.filter(a => a.relevance === 'Alta');
+  else if (artFilter !== 'all') filtered = filtered.filter(a => (a.status || 'A Ler') === artFilter);
+
+  if (!filtered.length) {
     box.innerHTML = `<p style="font-size:0.8rem; color:var(--text-muted); padding:10px;">Nenhum artigo encontrado.</p>`;
     return;
   }
@@ -1482,9 +1774,9 @@ function renderArtList(filterQuery = '') {
     <div class="row-item ${selectedArtId === a.id ? 'active' : ''}" onclick="selectArt('${a.id}')">
       <div>
         <div style="font-weight:600; font-size:0.88rem;">${esc(a.title || 'Sem título')}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted);">${esc(a.authors || 'Autor desconhecido')} (${esc(a.year || 'Ano N/A')})</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">${esc(a.authors || 'Autor desconhecido')} (${esc(a.year || 'N/A')})</div>
       </div>
-      <span class="badge badge-${a.status === 'Fichado' ? 'baixa' : 'media'}">${a.status || 'A Ler'}</span>
+      <span class="badge badge-${a.status === 'Fichado' ? 'baixa' : 'media'}">${esc(a.status || 'A Ler')}</span>
     </div>
   `).join('');
 }
@@ -1496,15 +1788,14 @@ function selectArt(id) {
 }
 function newArt() {
   selectedArtId = null;
-  renderArtForm({ id: null, title: '', authors: '', year: '', journal: '', status: 'A Ler', objective: '', methodology: '', results: '' });
+  renderArtForm({ id: null, title: '', authors: '', year: '', journal: '', status: 'A Ler', relevance: 'Alta', objective: '', methodology: '', results: '' });
   renderArtList();
 }
-
 function deleteArt(id) {
   articles = articles.filter(a => a.id !== id);
   selectedArtId = null;
-  syncState(); renderArtList(); renderArtForm(null); updateStats();
-  showToast("Artigo removido.");
+  syncCollection('articles'); renderArtList(); renderArtForm(null); updateStats();
+  showToast("Artigo movido para a lixeira.");
 }
 
 // --- CALENDÁRIO ---
@@ -1520,52 +1811,83 @@ function renderCalendar() {
   const daysInPrevMonth = new Date(year, month, 0).getDate();
   
   let gridHtml = `<span style="color:var(--text-muted); font-weight:600">D</span><span style="color:var(--text-muted); font-weight:600">S</span><span style="color:var(--text-muted); font-weight:600">T</span><span style="color:var(--text-muted); font-weight:600">Q</span><span style="color:var(--text-muted); font-weight:600">Q</span><span style="color:var(--text-muted); font-weight:600">S</span><span style="color:var(--text-muted); font-weight:600">S</span>`;
-  
   for (let i = firstDay - 1; i >= 0; i--) gridHtml += `<span style="opacity:0.3; padding:8px 0;">${daysInPrevMonth - i}</span>`;
   
-  const today = new Date();
+  const now = new Date();
   for (let d = 1; d <= daysInMonth; d++) {
-    const isToday = (d === today.getDate() && month === today.getMonth() && year === today.getFullYear());
+    const isToday = (d === now.getDate() && month === now.getMonth() && year === now.getFullYear());
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const dayTasks = tasks.filter(t => t.due === dateStr);
     const hasTasks = dayTasks.length > 0;
     const taskTitles = dayTasks.map(t => t.title).join(', ');
-
     gridHtml += `<span class="cal-day ${isToday ? 'active' : ''} ${hasTasks ? 'has-tasks' : ''}" role="button" tabindex="0" title="${esc(taskTitles)}" onclick="openDay('${dateStr}')" onkeydown="if(event.key==='Enter') openDay('${dateStr}')">${d}</span>`;
   }
-  
   const totalCells = firstDay + daysInMonth;
   const remainingCells = (7 - (totalCells % 7)) % 7;
   for (let i = 1; i <= remainingCells; i++) gridHtml += `<span style="opacity:0.3; padding:8px 0;">${i}</span>`;
-  
   document.getElementById('calGrid').innerHTML = gridHtml;
 }
 function changeMonth(delta) { currentCalDate.setMonth(currentCalDate.getMonth() + delta); renderCalendar(); }
 
-// --- TIMER POMODORO ---
-let seconds = 25 * 60, timerId = null, running = false;
+// --- TIMER POMODORO (COM PERSISTÊNCIA E ANEL DE PROGRESSO CORRIGIDO) ---
+const POM_TOTAL = 25 * 60;
+let pomEndTime = Number(localStorage.getItem('phd_pom_end') || 0);
+let pomRemaining = Number(localStorage.getItem('phd_pom_rem') || POM_TOTAL);
+let timerId = null;
+
+function updatePomUI() {
+  const sec = pomEndTime ? Math.max(0, Math.round((pomEndTime - Date.now()) / 1000)) : pomRemaining;
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  const txt = `${m}:${s}`;
+  document.getElementById('tDisplay').innerText = txt;
+  document.getElementById('headerPomText').innerText = txt;
+  const pct = Math.max(0, Math.min(100, (sec / POM_TOTAL) * 100));
+  document.getElementById('ring').style.setProperty('--pct', pct);
+  document.getElementById('tStart').innerText = pomEndTime ? 'Pausar' : (sec < POM_TOTAL ? 'Continuar' : 'Iniciar');
+
+  if (pomEndTime && sec <= 0) {
+    clearInterval(timerId); timerId = null;
+    pomEndTime = 0; pomRemaining = 0;
+    localStorage.removeItem('phd_pom_end');
+    localStorage.setItem('phd_pom_rem', '0');
+    document.getElementById('tLabel').innerText = 'Concluído!';
+    showToast("⏰ Sessão Pomodoro finalizada!");
+  }
+}
+
 function toggleTimer() {
-  running = !running;
-  document.getElementById('tStart').innerText = running ? 'Pausar' : 'Continuar';
-  if(running) {
-    timerId = setInterval(() => {
-      seconds--;
-      const m = String(Math.floor(seconds / 60)).padStart(2, '0');
-      const s = String(seconds % 60).padStart(2, '0');
-      document.getElementById('tDisplay').innerText = `${m}:${s}`;
-      if(seconds <= 0) { clearInterval(timerId); showToast("Sessão finalizada!"); }
-    }, 1000);
-  } else { clearInterval(timerId); }
+  if (pomEndTime) {
+    pomRemaining = Math.max(0, Math.round((pomEndTime - Date.now()) / 1000));
+    pomEndTime = 0;
+    localStorage.removeItem('phd_pom_end');
+    localStorage.setItem('phd_pom_rem', String(pomRemaining));
+    clearInterval(timerId); timerId = null;
+  } else {
+    if (pomRemaining <= 0) pomRemaining = POM_TOTAL;
+    pomEndTime = Date.now() + pomRemaining * 1000;
+    localStorage.setItem('phd_pom_end', String(pomEndTime));
+    document.getElementById('tLabel').innerText = 'Sessão de Foco';
+    timerId = setInterval(updatePomUI, 500);
+  }
+  updatePomUI();
 }
+
 function resetTimer() {
-  clearInterval(timerId); running = false; seconds = 25 * 60;
-  document.getElementById('tDisplay').innerText = "25:00"; document.getElementById('tStart').innerText = "Iniciar Sessão";
+  clearInterval(timerId); timerId = null;
+  pomEndTime = 0; pomRemaining = POM_TOTAL;
+  localStorage.removeItem('phd_pom_end');
+  localStorage.setItem('phd_pom_rem', String(POM_TOTAL));
+  document.getElementById('tLabel').innerText = 'Sessão de Foco';
+  updatePomUI();
 }
+
+if (pomEndTime && pomEndTime > Date.now()) { timerId = setInterval(updatePomUI, 500); }
 
 // --- BACKUP ---
 function exportBackup() {
   const data = JSON.stringify({ tasks, milestones, labEntries, articles, notes, analyses, samples, chapters, meetings, production, reagents, trash });
-  const blob = new Blob([data], {type: "application/json"});
+  const blob = new Blob([data], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "phd_command_center_backup.json";
@@ -1576,80 +1898,131 @@ function exportBackup() {
 
 function importBackup(event) {
   const file = event.target.files[0];
-  if(!file) return;
+  if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
     try {
       const data = JSON.parse(e.target.result);
-      if(data.tasks) tasks = data.tasks;
-      if(data.milestones) milestones = data.milestones;
-      if(data.labEntries) labEntries = data.labEntries;
-      if(data.articles) articles = data.articles;
-      if(data.notes) notes = data.notes;
-      if(data.analyses) analyses = data.analyses;
-      if(data.samples) samples = data.samples;
-      if(data.chapters) chapters = data.chapters;
-      if(data.meetings) meetings = data.meetings;
-      if(data.production) production = data.production;
-      if(data.reagents) reagents = data.reagents;
+      ['tasks','milestones','labEntries','articles','notes','analyses','samples','chapters','meetings','production','reagents'].forEach(k => {
+        if (data[k]) COLS[k][1](data[k]);
+      });
       syncState();
       renderAll();
       showToast("Dados restaurados com sucesso!");
-    } catch(err) { showToast("Erro ao importar o arquivo."); }
+    } catch (err) { showToast("Erro ao importar o arquivo."); }
   };
   reader.readAsText(file);
 }
 
-function renderAll() {
-  renderMilestones();
-  renderTasks();
-  renderCalendar();
-  renderLabList();
-  renderArtList();
-  renderList('note');
-  renderList('ana');
-  renderList('smp');
-  renderList('cap');
-  renderTable();
-  updateStats();
-}
+// --- CAMPOS CIENTÍFICOS E DEFINIÇÕES ---
+const chapterOpts = () => [['', 'Sem capítulo'], ...chapters.map(c => [c.id, c.title])];
+const sampleOpts = () => [['', 'Nenhuma amostra selecionada'], ...samples.map(s => [s.id, s.title])];
 
-
-// --- FICHAMENTO, ANOTAÇÕES E ANÁLISES ---
-let notes = ls_get('phd_notes', []), analyses = ls_get('phd_analyses', []);
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-// [chave, rótulo, tipo ou opções, largura total]
 const ART_FIELDS = [
   ['title','Título','text',1], ['authors','Autores'], ['year','Ano','number'], ['journal','Periódico'], ['link','DOI ou link'],
   ['status','Status',['A Ler','Lendo','Fichado']], ['relevance','Relevância para a tese',['Alta','Média','Baixa']],
-  ['tags','Palavras-chave','text',1], ['objective','Pergunta / objetivo','area',1],
+  ['chapter','Capítulo da tese',chapterOpts,1], ['tags','Palavras-chave','text',1], ['objective','Pergunta / objetivo','area',1],
   ['material','Material / sistema estudado','area',1], ['methodology','Síntese e processamento','area',1],
   ['techniques','Técnicas de caracterização','area',1], ['results','Principais achados (com valores e unidades)','area',1],
   ['limits','Limitações e lacunas','area',1], ['use','Como uso na minha tese','area',1], ['quotes','Citações e figuras importantes (com página)','area',1]
 ];
+
+const METRICS = [
+  ['yield','Rendimento (%)'], ['ash','Cinzas (%)'], ['bet','Área BET (m²/g)'], ['vmicro','Vol. microporos (cm³/g)'],
+  ['n','N (at.%)'], ['idig','ID/IG'], ['co2_0','CO₂ a 0 °C (mmol/g)'], ['co2_25','CO₂ a 25 °C (mmol/g)'],
+  ['sel','Seletividade CO₂/N₂'], ['qst','Qst (kJ/mol)'], ['product','Produto principal'],
+  ['fe','Eficiência faradaica (%)'], ['pot','Potencial (V vs. RHE)'], ['j','j (mA/cm²)'], ['stab','Estabilidade (h)']
+];
+
+const SYN = [
+  ['batch','Lote / origem do lodo'], ['sludgeDate','Data de coleta do lodo','date'],
+  ['chns','Composição elementar CHNS/O (%)'], ['metalsPrePost','Metais pesados (antes / após lavagem ácida)'],
+  ['pre','Pré-tratamento'], ['activator','Agente ativante / dopante'], ['ratio','Proporção lodo:agente'],
+  ['temp','Temperatura (°C)'], ['time','Tempo (h)'], ['rate','Rampa (°C/min)'], ['atm','Atmosfera']
+];
+
+const YN = ['Pendente', 'Feito', 'Não se aplica'];
+
 const DEFS = {
-  note: { list:()=>notes, set:v=>notes=v, name:'Anotação', fields:[
-    ['title','Título','text',1], ['type','Tipo',['Ideia','Reunião de orientação','Dúvida','Disciplina','Geral']], ['date','Data','date'],
-    ['tags','Palavras-chave','text',1], ['body','Anotação','big',1], ['next','Próximos passos','area',1] ]},
-  ana: { list:()=>analyses, set:v=>analyses=v, name:'Análise', fields:[
-    ['title','Título','text',1], ['sample','Amostra(s)'], ['technique','Técnica (DRX, MEV, FTIR, TGA...)'], ['date','Data da medida','date'],
-    ['confidence','Grau de certeza',['Preliminar','Provável','Confirmado']], ['link','Link ou caminho da pasta','text',1],
-    ['conditions','Condições de medida','area',1], ['observed','O que observei (dados)','area',1],
-    ['meaning','O que pode ser interpretado','area',1], ['doubts','Hipóteses alternativas e dúvidas','area',1],
-    ['refs','Artigos que apoiam a interpretação','area',1], ['next','Próximos passos','area',1] ]}
+  note: {
+    list: () => notes, set: v => notes = v, col: 'notes', name: 'Anotação',
+    fields: [
+      ['title','Título','text',1], ['type','Tipo',['Ideia','Reunião de orientação','Dúvida','Disciplina','Geral']],
+      ['date','Data','date'], ['tags','Palavras-chave','text',1], ['body','Anotação','big',1], ['next','Próximos passos','area',1]
+    ]
+  },
+  ana: {
+    list: () => analyses, set: v => analyses = v, col: 'analyses', name: 'Análise',
+    fields: [
+      ['title','Título','text',1], ['sampleId','Amostra vinculada',sampleOpts],
+      ['technique','Técnica (DRX, MEV, FTIR, TGA...)'], ['date','Data da medida','date'],
+      ['confidence','Grau de certeza',['Preliminar','Provável','Confirmado']], ['chapter','Capítulo da tese',chapterOpts,1],
+      ['link','Link ou caminho da pasta','text',1], ['conditions','Condições de medida','area',1],
+      ['observed','O que observei (dados)','area',1], ['meaning','O que pode ser interpretado','area',1],
+      ['doubts','Hipóteses alternativas e dúvidas','area',1], ['refs','Artigos que apoiam a interpretação','area',1],
+      ['next','Próximos passos','area',1],
+      ['setup','Eletroquímica: eletrólito, célula, referência e carga de catalisador','area',1],
+      ['blank','Controle: branco em Ar ou N₂',YN], ['c13','Controle: ¹³CO₂',YN],
+      ['metals','Controle: metais residuais (ICP/XPS)',YN], ['repeat','Controle: repetições (triplicata)',YN]
+    ]
+  },
+  smp: {
+    list: () => samples, set: v => samples = v, col: 'samples', name: 'Amostra',
+    fields: [
+      ['title','Código da amostra','text',1], ['date','Data da síntese','date'], ['storage','Onde está guardada'],
+      ...SYN, ['wash','Lavagem e secagem','area',1], ...METRICS,
+      ['obs','Observações (metais residuais, segurança, desvios)','area',1]
+    ]
+  },
+  cap: {
+    list: () => chapters, set: v => chapters = v, col: 'chapters', name: 'Capítulo',
+    fields: [
+      ['title','Título do capítulo','text',1],
+      ['status','Situação',['Planejado','Coletando dados','Escrevendo','Em revisão','Concluído']],
+      ['objective','Objetivo específico','area',1], ['gaps','O que ainda falta','area',1]
+    ]
+  },
+  reu: {
+    list: () => meetings, set: v => meetings = v, col: 'meetings', name: 'Reunião',
+    fields: [
+      ['title','Título','text',1], ['date','Data','date',1],
+      ['agenda','Pauta','big',1], ['feedback','Retorno do orientador','area',1], ['next','Combinados','area',1]
+    ]
+  },
+  prod: {
+    list: () => production, set: v => production = v, col: 'production', name: 'Requisito ou produção',
+    fields: [
+      ['title','Título','text',1],
+      ['type','Tipo',['Requisito do programa/bolsa','Artigo em preparação','Congresso','Curso ou disciplina','Orientação','Certificado','Patente']],
+      ['status','Situação',['A fazer','Em andamento','Submetido','Em revisão','Concluído']],
+      ['date','Prazo ou data','date'], ['target','Revista ou evento'],
+      ['link','Link ou pasta do comprovante','text',1], ['obs','Observações, seções e figuras que faltam','big',1]
+    ]
+  },
+  reag: {
+    list: () => reagents, set: v => reagents = v, col: 'reagents', name: 'Reagente',
+    fields: [
+      ['title','Nome','text',1], ['cas','CAS'], ['amount','Quantidade em estoque'],
+      ['date','Validade','date'], ['place','Local de armazenamento'],
+      ['link','Link da ficha de segurança','text',1], ['obs','Riscos e cuidados','area',1]
+    ]
+  }
 };
 
 function fieldsHtml(prefix, fields, item) {
-  return '<div class="formgrid">' + fields.map(([k,l,t='text',full]) => {
+  return '<div class="formgrid">' + fields.map(([k, l, t='text', full]) => {
     const id = prefix + k, v = esc(item[k]);
-    const input = typeof t==='function' ? `<select id="${id}">${t().map(([val,txt]) => `<option value="${esc(val)}" ${item[k]===val?'selected':''}>${esc(txt)}</option>`).join('')}</select>`
-      : Array.isArray(t) ? `<select id="${id}">${t.map(o => `<option ${item[k]===o?'selected':''}>${o}</option>`).join('')}</select>`
-      : (t==='area'||t==='big') ? `<textarea id="${id}" style="height:${t==='big'?220:70}px; resize:vertical;">${v}</textarea>`
-      : `<input id="${id}" type="${t}" value="${v}">`;
+    const input = typeof t === 'function'
+      ? `<select id="${id}">${t().map(([val, txt]) => `<option value="${esc(val)}" ${item[k]===val?'selected':''}>${esc(txt)}</option>`).join('')}</select>`
+      : Array.isArray(t)
+        ? `<select id="${id}">${t.map(o => `<option ${item[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`
+        : (t === 'area' || t === 'big')
+          ? `<textarea id="${id}" style="height:${t==='big'?200:70}px; resize:vertical;">${v}</textarea>`
+          : `<input id="${id}" type="${t}" value="${v}">`;
     return `<div class="${full?'full':''}"><label for="${id}">${l}</label>${input}</div>`;
   }).join('') + '</div>';
 }
+
 const readFields = (prefix, fields) => Object.fromEntries(fields.map(([k]) => [k, document.getElementById(prefix+k).value]));
 const matches = (item, q) => !q || Object.values(item).join(' ').toLowerCase().includes(q.toLowerCase());
 const linkHtml = v => !v ? '' : /^https?:\/\//i.test(v)
@@ -1664,52 +2037,114 @@ function renderArtForm(art = null) {
     ${linkHtml(art.link)}${fieldsHtml('a_', ART_FIELDS, art)}
     <button class="btn-black" onclick="saveArt()" style="margin-top:15px; width:100%;">Salvar fichamento</button>`;
 }
+
 function saveArt() {
   const data = readFields('a_', ART_FIELDS);
   if (!data.title) return showToast('Dê um título ao artigo.');
   const art = { ...articles.find(a => a.id === selectedArtId), ...data, id: selectedArtId || uid() };
   if (selectedArtId) articles = articles.map(a => a.id === selectedArtId ? art : a); else articles.unshift(art);
   selectedArtId = art.id;
-  syncState(); renderArtList(); renderArtForm(art); updateStats(); showToast('Fichamento salvo!');
+  syncCollection('articles'); renderArtList(); renderArtForm(art); updateStats(); showToast('Fichamento salvo!');
 }
 
-const selected = { note: null, ana: null };
-function renderList(kind, query) {
-  const q = query ?? document.getElementById(kind+'Search').value;
-  const items = DEFS[kind].list().filter(i => matches(i, q)).sort((a,b) => (b.date||'').localeCompare(a.date||''));
-  document.getElementById(kind+'List').innerHTML = items.map(i => `
-    <div class="row-item ${selected[kind]===i.id?'active':''}" onclick="openItem('${kind}','${i.id}')"><div>
-      <div style="font-weight:600; font-size:0.88rem;">${esc(i.title)}</div>
-      <div style="font-size:0.75rem; color:var(--text-muted);">${esc(kind==='ana' ? [i.sample,i.technique].filter(Boolean).join(', ') : i.type)} ${i.date?formatDate(i.date):''}</div>
-    </div>${kind==='ana'?`<span class="badge badge-${i.confidence==='Confirmado'?'baixa':'media'}">${esc(i.confidence)}</span>`:''}</div>`).join('')
-    || '<p style="font-size:0.8rem; color:var(--text-muted);">Nada por aqui ainda.</p>';
+const selected = { note: null, ana: null, smp: null, cap: null, reu: null, prod: null, reag: null };
+
+function setNoteFilter(f, btn) {
+  noteFilter = f;
+  document.querySelectorAll('#noteFilters .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderList('note');
 }
+
+function renderList(kind, query) {
+  const searchEl = document.getElementById(kind + 'Search');
+  const q = query ?? (searchEl ? searchEl.value : '');
+  let items = DEFS[kind].list().filter(i => matches(i, q)).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  if (kind === 'note' && noteFilter !== 'all') items = items.filter(i => i.type === noteFilter);
+
+  const listEl = document.getElementById(kind + 'List');
+  if (!listEl) return;
+  listEl.innerHTML = items.map(i => {
+    const smpTitle = kind === 'ana' ? (samples.find(s => s.id === i.sampleId)?.title || i.sample || '') : '';
+    const sub = kind === 'ana' ? [smpTitle, i.technique].filter(Boolean).join(' • ') : (i.type || i.status || '');
+    return `
+      <div class="row-item ${selected[kind]===i.id?'active':''}" onclick="openItem('${kind}','${i.id}')">
+        <div>
+          <div style="font-weight:600; font-size:0.88rem;">${esc(i.title)}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">${esc(sub)} ${i.date ? formatDate(i.date) : ''}</div>
+        </div>
+        ${kind === 'ana' ? `<span class="badge badge-${i.confidence==='Confirmado'?'baixa':'media'}">${esc(i.confidence || 'Preliminar')}</span>` : ''}
+      </div>`;
+  }).join('') || '<p style="font-size:0.8rem; color:var(--text-muted);">Nada por aqui ainda.</p>';
+}
+
+const linked = (title, items, open) => `<h4 style="margin:16px 0 6px; font-size:0.88rem;">${title}</h4>` + (items.map(i => `<div class="row-item" onclick="${open(i)}">${esc(i.title)} ${esc(i.technique || '')}</div>`).join('') || '<p style="font-size:0.8rem; color:var(--text-muted);">Nada vinculado ainda.</p>');
+
 function openItem(kind, id) {
   const def = DEFS[kind], item = id ? def.list().find(i => i.id === id) : {};
   selected[kind] = id;
-  document.getElementById(kind+'Form').innerHTML = !item ? '' : `<div class="section-title"><span>${def.name}</span>
-    ${id?`<button class="btn-danger btn-sm" onclick="deleteItem('${kind}','${id}')">Excluir</button>`:''}</div>
+  const box = document.getElementById(kind + 'Form');
+  box.innerHTML = !item ? '' : `<div class="section-title"><span>${def.name}</span>
+    ${id ? `<button class="btn-danger btn-sm" onclick="deleteItem('${kind}','${id}')">Excluir</button>` : ''}</div>
     ${linkHtml(item.link)}${fieldsHtml(kind+'_', def.fields, item)}
     <button class="btn-black" onclick="saveItem('${kind}')" style="margin-top:15px; width:100%;">Salvar</button>`;
+
+  if (kind === 'reu') {
+    box.insertAdjacentHTML('afterbegin',
+      `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="btn-secondary btn-sm" onclick="makeAgenda()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar pauta</button>
+        <button class="btn-secondary btn-sm" onclick="copyMeetingAgenda()"><i class="fa-regular fa-copy"></i> Copiar relatório</button>
+        <button class="btn-secondary btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Imprimir / PDF</button>
+      </div>`
+    );
+  }
+  if (kind === 'smp' && id) {
+    const smpAnalyses = analyses.filter(a => a.sampleId === id || (a.sample && samples.find(s=>s.id===id)?.title && a.sample.toLowerCase().includes(samples.find(s=>s.id===id).title.toLowerCase())));
+    const smpLabs = labEntries.filter(l => l.sampleId === id);
+    box.insertAdjacentHTML('beforeend',
+      linked('Análises desta amostra', smpAnalyses, a => `switchTab('ana'); openItem('ana','${a.id}')`) +
+      linked('Experimentos de Lab vinculados', smpLabs, l => `switchTab('lab'); selectLab('${l.id}')`)
+    );
+  }
+  if (kind === 'cap' && id) {
+    box.insertAdjacentHTML('beforeend',
+      linked('Análises', analyses.filter(a => a.chapter === id), a => `switchTab('ana'); openItem('ana','${a.id}')`) +
+      linked('Artigos', articles.filter(a => a.chapter === id), a => `switchTab('art'); selectArt('${a.id}')`)
+    );
+  }
   renderList(kind);
 }
+
 function saveItem(kind) {
-  const def = DEFS[kind], data = readFields(kind+'_', def.fields);
+  const def = DEFS[kind], data = readFields(kind + '_', def.fields);
   if (!data.title) return showToast('Dê um título antes de salvar.');
   const item = { ...data, id: selected[kind] || uid() };
   def.set(selected[kind] ? def.list().map(i => i.id === item.id ? item : i) : [item, ...def.list()]);
-  syncState(); openItem(kind, item.id); renderTable(); showToast('Salvo!');
+  syncCollection(def.col);
+  openItem(kind, item.id);
+  if (kind === 'smp') renderTable();
+  if (kind === 'note') renderDashNotesPreview();
+  showToast('Salvo!');
 }
+
 function deleteItem(kind, id) {
   if (!confirm('Excluir este item?')) return;
-  DEFS[kind].set(DEFS[kind].list().filter(i => i.id !== id));
-  selected[kind] = null; document.getElementById(kind+'Form').innerHTML = '';
-  syncState(); renderList(kind); renderTable();
+  const def = DEFS[kind];
+  def.set(def.list().filter(i => i.id !== id));
+  selected[kind] = null;
+  document.getElementById(kind + 'Form').innerHTML = '';
+  syncCollection(def.col);
+  renderList(kind);
+  if (kind === 'smp') renderTable();
+  if (kind === 'note') renderDashNotesPreview();
 }
+
 function handleGlobalSearch(query) {
   const q = query.toLowerCase().trim();
-  renderTasks(q); renderLabList(q); renderArtList(q); renderList('note', q); renderList('ana', q); renderList('smp', q); renderList('cap', q);
+  renderTasks(q); renderLabList(q); renderArtList(q);
+  Object.keys(DEFS).forEach(k => renderList(k, q));
 }
+
 function openMatrixModal() {
   const cols = [['title','Título'],['year','Ano'],['material','Material'],['methodology','Síntese'],['techniques','Caracterização'],['results','Achados'],['limits','Lacunas']];
   document.getElementById('matrixTableContainer').innerHTML = !articles.length ? '<p>Nenhum artigo fichado.</p>' :
@@ -1718,39 +2153,69 @@ function openMatrixModal() {
   openModal('modalMatrix');
 }
 
+// --- COMPARATIVO: TABELA E GRÁFICO ---
+function populateCmpSelectors() {
+  const xSel = document.getElementById('cmpX'), ySel = document.getElementById('cmpY');
+  if (!xSel || !ySel || xSel.options.length) return;
+  const numericFields = [['title', 'Código da Amostra'], ['temp', 'Temperatura (°C)'], ...METRICS.filter(m => m[0] !== 'product')];
+  xSel.innerHTML = numericFields.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  ySel.innerHTML = METRICS.filter(m => m[0] !== 'product').map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  xSel.value = 'title';
+  ySel.value = 'bet';
+}
 
-// --- AMOSTRAS, COMPARATIVO, MAPA DA TESE E BIBTEX ---
-const METRICS = [['yield','Rendimento (%)'],['ash','Cinzas (%)'],['bet','Área BET (m²/g)'],['vmicro','Vol. microporos (cm³/g)'],['n','N (at.%)'],['idig','ID/IG'],
-  ['co2_0','CO₂ a 0 °C (mmol/g)'],['co2_25','CO₂ a 25 °C (mmol/g)'],['sel','Seletividade CO₂/N₂'],['qst','Qst (kJ/mol)'],
-  ['product','Produto principal'],['fe','Eficiência faradaica (%)'],['pot','Potencial (V vs. RHE)'],['j','j (mA/cm²)'],['stab','Estabilidade (h)']];
-const SYN = [['batch','Lote / origem do lodo'],['pre','Pré-tratamento'],['activator','Agente ativante / dopante'],['ratio','Proporção lodo:agente'],
-  ['temp','Temperatura (°C)'],['time','Tempo (h)'],['rate','Rampa (°C/min)'],['atm','Atmosfera']];
-const chapterOpts = () => [['','Sem capítulo'], ...chapters.map(c => [c.id, c.title])];
-DEFS.smp = { list:()=>samples, set:v=>samples=v, name:'Amostra', fields:[['title','Código da amostra','text',1], ['date','Data da síntese','date'], ['storage','Onde está guardada'],
-  ...SYN, ['wash','Lavagem e secagem','area',1], ...METRICS, ['obs','Observações (metais residuais, segurança, desvios)','area',1]] };
-DEFS.cap = { list:()=>chapters, set:v=>chapters=v, name:'Capítulo', fields:[['title','Título do capítulo','text',1], ['status','Situação',['Planejado','Coletando dados','Escrevendo','Em revisão','Concluído']],
-  ['objective','Objetivo específico','area',1], ['gaps','O que ainda falta','area',1]] };
-selected.smp = selected.cap = null;
-ART_FIELDS.push(['chapter','Capítulo da tese',chapterOpts,1]);
-DEFS.ana.fields.push(['chapter','Capítulo da tese',chapterOpts,1]);
+function parseNum(v) {
+  const n = parseFloat(String(v ?? '').replace(',', '.').replace(/[^0-9.\-]/g, ''));
+  return isNaN(n) ? null : n;
+}
 
-const linked = (title, items, open) => `<h4 style="margin:18px 0 8px;">${title}</h4>` + (items.map(i => `<div class="row-item" onclick="${open(i)}">${esc(i.title)} ${esc(i.technique||'')}</div>`).join('') || '<p style="font-size:0.8rem; color:var(--text-muted);">Nada ligado ainda.</p>');
-const baseOpenItem = openItem;
-openItem = function(kind, id) {
-  baseOpenItem(kind, id);
-  const box = document.getElementById(kind+'Form');
-  const goAna = a => `switchTab('ana'); openItem('ana','${a.id}')`;
-  if (kind==='smp' && id) { const s = samples.find(x => x.id===id); box.insertAdjacentHTML('beforeend', linked('Análises desta amostra', analyses.filter(a => (a.sample||'').split(/[,;]/).some(c => c.trim().toLowerCase()===s.title.trim().toLowerCase())), goAna)); }
-  if (kind==='cap' && id) box.insertAdjacentHTML('beforeend', linked('Análises', analyses.filter(a => a.chapter===id), goAna) + linked('Artigos', articles.filter(a => a.chapter===id), a => `switchTab('art'); selectArt('${a.id}')`));
-};
+function renderCmpChart() {
+  populateCmpSelectors();
+  const canvas = document.getElementById('cmpChartCanvas');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const xKey = document.getElementById('cmpX').value;
+  const yKey = document.getElementById('cmpY').value;
+  const type = document.getElementById('cmpType').value;
+  const yLabel = document.getElementById('cmpY').selectedOptions[0]?.text || yKey;
+  const xLabel = document.getElementById('cmpX').selectedOptions[0]?.text || xKey;
+
+  if (cmpChartInstance) cmpChartInstance.destroy();
+
+  if (type === 'scatter') {
+    const pts = samples.map(s => ({ x: parseNum(s[xKey]), y: parseNum(s[yKey]), lbl: s.title })).filter(p => p.x !== null && p.y !== null);
+    cmpChartInstance = new Chart(canvas, {
+      type: 'scatter',
+      data: { datasets: [{ label: `${xLabel} vs. ${yLabel}`, data: pts, backgroundColor: '#2a4734', pointRadius: 6 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { tooltip: { callbacks: { label: ctx => `${ctx.raw.lbl}: (${ctx.raw.x}, ${ctx.raw.y})` } } },
+        scales: { x: { title: { display: true, text: xLabel } }, y: { title: { display: true, text: yLabel } } }
+      }
+    });
+  } else {
+    cmpChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: samples.map(s => s.title),
+        datasets: [{ label: yLabel, data: samples.map(s => parseNum(s[yKey])), backgroundColor: '#2a4734', borderRadius: 6 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, title: { display: true, text: yLabel } } }
+      }
+    });
+  }
+}
 
 function renderTable() {
-  document.getElementById('cmpTable').innerHTML = !samples.length ? '<p>Cadastre amostras para compará-las.</p>' :
+  document.getElementById('cmpTable').innerHTML = !samples.length ? '<p style="font-size:0.85rem; color:var(--text-muted);">Cadastre amostras para compará-las.</p>' :
     `<table class="matrix-table"><thead><tr><th>Amostra</th>${[...SYN,...METRICS].map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${samples.map(s =>
       `<tr><td><strong>${esc(s.title)}</strong></td>${[...SYN,...METRICS].map(c=>`<td>${esc(s[c[0]])||'-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  renderCmpChart();
 }
+
 function download(name, text) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/plain;charset=utf-8'})); a.download = name; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click();
 }
 function exportCsv() {
   const cols = [['title','Amostra'], ...SYN, ...METRICS];
@@ -1768,8 +2233,8 @@ function exportBib() {
 function suggestChapters() {
   if (chapters.length) return showToast('O mapa já tem capítulos.');
   chapters = ['Revisão da literatura','Caracterização do lodo têxtil','Síntese e caracterização dos carbonos nanoestruturados','Captura de CO₂','Conversão eletrocatalítica de CO₂']
-    .map(title => ({ id: uid(), title, status:'Planejado', objective:'', gaps:'' }));
-  syncState(); renderList('cap');
+    .map(title => ({ id: uid(), title, status: 'Planejado', objective: '', gaps: '' }));
+  syncCollection('chapters'); renderList('cap');
 }
 
 // --- TAREFA PELO CALENDÁRIO ---
@@ -1797,36 +2262,11 @@ function addDayTask() {
   }
   document.getElementById('dayTask').value = '';
   document.getElementById('dayRepeat').value = '0';
-  syncState(); renderTasks(); renderCalendar(); updateStats(); renderDayList();
+  syncCollection('tasks'); renderTasks(); renderCalendar(); updateStats(); renderDayList();
   showToast(step ? '12 datas agendadas!' : 'Tarefa adicionada!');
 }
 
-// --- REUNIÕES, PRODUÇÃO, REAGENTES, CONTROLES E LIXEIRA ---
-function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
-DEFS.reu = { list:()=>meetings, set:v=>meetings=v, name:'Reunião', fields:[['title','Título','text',1], ['date','Data','date',1],
-  ['agenda','Pauta','big',1], ['feedback','Retorno do orientador','area',1], ['next','Combinados','area',1]] };
-DEFS.prod = { list:()=>production, set:v=>production=v, name:'Requisito ou produção', fields:[['title','Título','text',1],
-  ['type','Tipo',['Requisito do programa/bolsa','Artigo em preparação','Congresso','Curso ou disciplina','Orientação','Certificado','Patente']],
-  ['status','Situação',['A fazer','Em andamento','Submetido','Em revisão','Concluído']], ['date','Prazo ou data','date'], ['target','Revista ou evento'],
-  ['link','Link ou pasta do comprovante','text',1], ['obs','Observações, seções e figuras que faltam','big',1]] };
-DEFS.reag = { list:()=>reagents, set:v=>reagents=v, name:'Reagente', fields:[['title','Nome','text',1], ['cas','CAS'], ['amount','Quantidade em estoque'],
-  ['date','Validade','date'], ['place','Local de armazenamento'], ['link','Link da ficha de segurança','text',1], ['obs','Riscos e cuidados','area',1]] };
-selected.reu = selected.prod = selected.reag = null;
-const YN = ['Pendente','Feito','Não se aplica'];
-DEFS.ana.fields.push(['setup','Eletroquímica: eletrólito, célula, referência e carga de catalisador','area',1],
-  ['blank','Controle: branco em Ar ou N₂',YN], ['c13','Controle: ¹³CO₂',YN], ['metals','Controle: metais residuais (ICP/XPS)',YN], ['repeat','Controle: repetições (triplicata)',YN]);
-
-const EXTRA = [['reu','Reuniões','fa-users','Nova reunião'], ['prod','Requisitos & Produção','fa-award','Novo item'], ['reag','Reagentes','fa-flask-vial','Novo reagente']];
-function addTab(id, label, icon, html) {
-  document.querySelector('.nav-item[data-tab="pom"]').insertAdjacentHTML('beforebegin', `<button class="nav-item" data-tab="${id}" onclick="switchTab('${id}')"><i class="fa-solid ${icon}"></i> ${label}</button>`);
-  document.getElementById('tab-pom').insertAdjacentHTML('beforebegin', `<section class="tab-content" id="tab-${id}">${html}</section>`);
-}
-EXTRA.forEach(([k,label,icon,btn]) => addTab(k, label, icon, `<div class="split"><div class="lcol card"><div class="section-title"><span>${label}</span></div>
-  <input id="${k}Search" placeholder="Buscar..." oninput="renderList('${k}')" style="margin-bottom:10px;">
-  <button class="btn-black btn-sm" onclick="openItem('${k}', null)" style="margin-bottom:14px; width:100%;">${btn}</button><div id="${k}List"></div></div>
-  <div class="rcol card"><div id="${k}Form"></div></div></div>`));
-addTab('lix', 'Lixeira', 'fa-trash-can', '<div class="card"><div class="section-title"><span>Lixeira</span></div><div id="lixList"></div></div>');
-
+// --- REUNIÕES (GERAR PAUTA & COPIAR) ---
 function makeAgenda() {
   const date = document.getElementById('reu_date').value || today();
   const since = meetings.filter(m => m.id !== selected.reu && m.date && m.date < date).map(m => m.date).sort().pop()
@@ -1839,41 +2279,54 @@ function makeAgenda() {
     + block('Análises', analyses.filter(a => inside(a.date))) + block('Experimentos', labEntries.filter(l => inside(l.date)))
     + block('Dúvidas', notes.filter(n => n.type==='Dúvida' && inside(n.date))) + block('Pendências', tasks.filter(t => !t.done && t.due && t.due <= date));
 }
-const openItemBefore = openItem;
-openItem = function(kind, id) {
-  openItemBefore(kind, id);
-  if (kind==='reu') document.getElementById('reuForm').insertAdjacentHTML('afterbegin', '<button class="btn-secondary btn-sm" onclick="makeAgenda()" style="margin-bottom:10px;">Gerar pauta desde a última reunião</button>');
-};
-const selectLabBefore = selectLab;
-selectLab = function(id) {
-  selectLabBefore(id);
-  const hist = labEntries.find(l => l.id === id)?.hist || [];
-  if (hist.length) document.getElementById('labForm').insertAdjacentHTML('beforeend', `<details style="margin-top:15px;"><summary>Versões anteriores (${hist.length})</summary>${[...hist].reverse().map(v =>
-    `<p style="white-space:pre-wrap; font-size:0.8rem; margin-top:10px;"><strong>${esc(v.savedAt)}: ${esc(v.title)}</strong>\nProtocolo: ${esc(v.protocol)}\nResultados: ${esc(v.results)}</p>`).join('')}</details>`);
-};
+
+function copyMeetingAgenda() {
+  const title = document.getElementById('reu_title').value || 'Reunião de Orientação';
+  const date = document.getElementById('reu_date').value;
+  const agenda = document.getElementById('reu_agenda').value;
+  const feedback = document.getElementById('reu_feedback').value;
+  const next = document.getElementById('reu_next').value;
+  const text = `${title}${date ? ' — ' + formatDate(date) : ''}\n\nPAUTA:\n${agenda}\n\nRETORNO:\n${feedback}\n\nCOMBINADOS:\n${next}`;
+  navigator.clipboard.writeText(text).then(() => showToast('Relatório copiado!')).catch(() => showToast('Não foi possível copiar automaticamente.'));
+}
+
+// --- LIXEIRA ---
 function renderTrash() {
-  document.getElementById('lixList').innerHTML = trash.map(x => `<div class="row-item"><div>${esc(x.item.title || 'Sem título')}<br><small>excluído em ${formatDate(x.at)}</small></div>
-    <button class="btn-secondary btn-sm" onclick="restore('${x.id}')">Restaurar</button></div>`).join('') || '<p>A lixeira está vazia.</p>';
+  const el = document.getElementById('lixList');
+  if (!el) return;
+  el.innerHTML = trash.map(x => `<div class="row-item"><div><strong>${esc(x.item.title || 'Sem título')}</strong><br><small style="color:var(--text-muted);">excluído em ${formatDate(x.at)}</small></div>
+    <button class="btn-secondary btn-sm" onclick="restore('${x.id}')">Restaurar</button></div>`).join('') || '<p style="font-size:0.82rem; color:var(--text-muted);">A lixeira está vazia.</p>';
 }
 function restore(id) {
-  const x = trash.find(t => t.id === id), [get, set] = COLS[x.col];
-  set([...get(), x.item]); trash = trash.filter(t => t.id !== id);
-  syncState(); renderAll(); showToast('Item restaurado.');
+  const x = trash.find(t => t.id === id);
+  if (!x) return;
+  const [get, set] = COLS[x.col];
+  set([...get(), x.item]);
+  trash = trash.filter(t => t.id !== id);
+  syncCollection(x.col);
+  syncCollection('trash');
+  renderAll();
+  showToast('Item restaurado!');
 }
-const syncBefore = syncState;
-syncState = function() { syncBefore(); renderTrash(); };
-const renderAllBefore = renderAll;
-renderAll = function() { renderAllBefore(); EXTRA.forEach(([k]) => renderList(k)); renderTrash(); };
-const searchBefore = handleGlobalSearch;
-handleGlobalSearch = function(q) { searchBefore(q); EXTRA.forEach(([k]) => renderList(k, q.trim())); };
+
+function renderAll() {
+  renderMilestones();
+  renderTasks();
+  renderDashNotesPreview();
+  renderCalendar();
+  renderLabList();
+  renderArtList();
+  Object.keys(DEFS).forEach(k => renderList(k));
+  renderTable();
+  renderTrash();
+  updateStats();
+}
 
 window.onload = function() {
-  const savedNote = localStorage.getItem('phd_note');
-  if(savedNote) document.getElementById('progressNote').value = JSON.parse(savedNote);
-  
   renderAll();
   renderLabForm(null);
   renderArtForm(null);
+  updatePomUI();
   initCloudSync();
 };
 </script>
