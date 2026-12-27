@@ -646,6 +646,9 @@ label {
         <button class="nav-item" data-tab="art" onclick="switchTab('art')">
           <i class="fa-solid fa-book-open"></i> Artigos & Leituras
         </button>
+        <button class="nav-item" data-tab="smp" onclick="switchTab('smp')"><i class="fa-solid fa-vial"></i> Amostras</button>
+        <button class="nav-item" data-tab="cmp" onclick="switchTab('cmp')"><i class="fa-solid fa-table"></i> Comparativo</button>
+        <button class="nav-item" data-tab="cap" onclick="switchTab('cap')"><i class="fa-solid fa-map"></i> Mapa da Tese</button>
         <button class="nav-item" data-tab="ana" onclick="switchTab('ana')">
           <i class="fa-solid fa-microscope"></i> Análises & Resultados
         </button>
@@ -670,7 +673,7 @@ label {
     <header class="header">
       <div class="welcome-text">
         <h1 id="welcomeTitle">Bem-vinda, Investigadora</h1>
-        <p>Acompanhe e gira o seu progresso acadêmico em tempo real</p>
+        <p>Desenvolvimento de materiais carbonáceos nanoestruturados a partir de lodo têxtil para captura e conversão eletrocatalítica de CO₂</p>
       </div>
 
       <div class="header-actions">
@@ -796,6 +799,7 @@ label {
           <div class="section-title">
             <span>Biblioteca</span>
             <button class="btn-secondary btn-sm" onclick="openMatrixModal()">Matriz Sintética</button>
+            <button class="btn-secondary btn-sm" onclick="exportBib()">Exportar BibTeX</button>
           </div>
           <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
             <input id="artSearch" placeholder="🔍 Buscar artigos..." oninput="renderArtList(this.value)">
@@ -838,6 +842,17 @@ label {
       </div>
     </section>
 
+    <section class="tab-content" id="tab-smp"><div class="split">
+      <div class="lcol card"><div class="section-title"><span>Amostras</span></div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"><input id="smpSearch" placeholder="Buscar..." oninput="renderList('smp')">
+        <button class="btn-black btn-sm" onclick="openItem('smp', null)">Nova amostra</button></div><div id="smpList"></div></div>
+      <div class="rcol card"><div id="smpForm"></div></div></div></section>
+    <section class="tab-content" id="tab-cap"><div class="split">
+      <div class="lcol card"><div class="section-title"><span>Mapa da Tese</span></div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"><input id="capSearch" placeholder="Buscar..." oninput="renderList('cap')">
+        <button class="btn-black btn-sm" onclick="openItem('cap', null)">Novo capítulo</button><button class="btn-secondary btn-sm" onclick="suggestChapters()">Criar capítulos sugeridos</button></div><div id="capList"></div></div>
+      <div class="rcol card"><div id="capForm"></div></div></div></section>
+    <section class="tab-content" id="tab-cmp"><div class="card"><div class="section-title"><span>Comparativo de amostras</span><button class="btn-secondary btn-sm" onclick="exportCsv()">Exportar CSV</button></div><div id="cmpTable" style="overflow-x:auto;"></div></div></section>
     <!-- TAB: TIMER POMODORO -->
     <section class="tab-content" id="tab-pom">
       <div class="card" style="max-width: 600px; margin: 0 auto; text-align: center;">
@@ -1000,34 +1015,72 @@ let selectedLabId = null;
 let selectedArtId = null;
 
 // Sincronização Dupla: Salva no LocalStorage E no Firebase simultaneamente
-function syncState() {
-  const currentNote = document.getElementById('progressNote') ? document.getElementById('progressNote').value : '';
-  
-  // 1. Gravação Local Instantânea
-  ls_set('phd_tasks', tasks);
-  ls_set('phd_milestones', milestones);
-  ls_set('phd_labs', labEntries);
-  ls_set('phd_arts', articles);
-  ls_set('phd_note', currentNote);
-  ls_set('phd_notes', notes);
-  ls_set('phd_analyses', analyses);
+// --- SINCRONIZAÇÃO: um documento por item ---
+let samples = [], chapters = [], remote = {}, ready = false, waiting;
+const COLS = {
+  tasks:[()=>tasks, v=>tasks=v, 'phd_tasks'], milestones:[()=>milestones, v=>milestones=v, 'phd_milestones'],
+  labEntries:[()=>labEntries, v=>labEntries=v, 'phd_labs'], articles:[()=>articles, v=>articles=v, 'phd_arts'],
+  notes:[()=>notes, v=>notes=v, 'phd_notes'], analyses:[()=>analyses, v=>analyses=v, 'phd_analyses'],
+  samples:[()=>samples, v=>samples=v, 'phd_samples'], chapters:[()=>chapters, v=>chapters=v, 'phd_chapters']
+};
+const stable = o => JSON.stringify(o, (k,v) => v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+const userDoc = () => db.collection('users').doc(currentUser.uid);
+const cloudError = err => { console.error(err); showToast('⚠️ Erro na nuvem. Verifique as regras do Firebase.'); };
 
-  // 2. Gravação na Nuvem (Firebase Firestore)
-  if (firebaseActive && currentUser) {
-    db.collection('users').doc(currentUser.uid).set({
-      tasks,
-      milestones,
-      labEntries,
-      articles,
-      notes,
-      analyses,
-      note: currentNote,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true }).catch(err => {
-      console.error("Erro ao salvar na nuvem:", err);
-      showToast("⚠️ Erro de gravação na nuvem! Verifique as regras do Firebase.");
+function syncState() {
+  const note = document.getElementById('progressNote').value;
+  for (const [name,[get,,key]] of Object.entries(COLS)) {
+    const list = get();
+    // _c guarda a ordem de cada item
+    list.forEach((it,i) => { it.id = it.id || uid(); if (it._c === undefined) it._c = i ? list[i-1]._c + 1 : (list.find(x => x._c !== undefined)?._c ?? 1) - 1; });
+    ls_set(key, list);
+    if (!ready || !currentUser) continue;
+    const old = remote[name], ref = userDoc().collection(name), ids = new Set();
+    list.forEach(it => {
+      const id = String(it.id), s = stable(it); ids.add(id);
+      if (old.get(id) !== s) { old.set(id, s); ref.doc(id).set(JSON.parse(s)).catch(e => { old.delete(id); cloudError(e); }); }
     });
+    [...old.keys()].filter(id => !ids.has(id)).forEach(id => { old.delete(id); ref.doc(id).delete().catch(cloudError); });
   }
+  ls_set('phd_note', note);
+  if (ready && currentUser) userDoc().set({ note, v2: true }, { merge: true }).catch(cloudError);
+}
+
+// Copia os dados do formato antigo (listas em um único documento); o original é mantido
+async function migrate() {
+  const data = (await userDoc().get({ source: 'server' })).data();
+  if (!data) return;
+  if (!data.v2) {
+    for (const name of Object.keys(COLS)) {
+      for (const [i,it] of (data[name] || []).entries()) {
+        const id = String(it.id || uid());
+        await userDoc().collection(name).doc(id).set(JSON.parse(JSON.stringify({ ...it, id, _c: i })));
+      }
+    }
+    await userDoc().set({ v2: true }, { merge: true });
+  }
+  if (data.note !== undefined) { document.getElementById('progressNote').value = data.note; ls_set('phd_note', data.note); }
+}
+
+function listen() {
+  const pending = new Set(Object.keys(COLS));
+  for (const [name,[,set,key]] of Object.entries(COLS)) {
+    remote[name] = new Map();
+    userDoc().collection(name).onSnapshot({ includeMetadataChanges: true }, snap => {
+      if (!ready && snap.metadata.fromCache) return;
+      const list = snap.docs.map(d => d.data()).sort((a,b) => a._c - b._c);
+      remote[name] = new Map(list.map(it => [String(it.id), stable(it)]));
+      set(list); ls_set(key, list); pending.delete(name);
+      if (!pending.size) {
+        if (!ready) { ready = true; document.getElementById('authOverlay').style.display = 'none'; showToast('Painel sincronizado!'); }
+        renderAll();
+      }
+    }, cloudError);
+  }
+  userDoc().onSnapshot(d => {
+    const note = d.data()?.note, el = document.getElementById('progressNote');
+    if (note !== undefined && document.activeElement !== el) { el.value = note; ls_set('phd_note', note); }
+  }, cloudError);
 }
 
 // --- LOGIN E SESSÃO OBRIGATÓRIA ---
@@ -1063,59 +1116,30 @@ function loadUser(id) {
   articles = ls_get('phd_arts', []);
   notes = ls_get('phd_notes', []);
   analyses = ls_get('phd_analyses', []);
+  samples = ls_get('phd_samples', []);
+  chapters = ls_get('phd_chapters', []);
   document.getElementById('progressNote').value = ls_get('phd_note', '');
   renderAll();
 }
 
 function initCloudSync() {
   if (!firebaseActive) return;
-
   auth.onAuthStateChanged(user => {
-    // Trocou de conta ou saiu: recarrega para limpar tela e memória
-    if (loadedUid && loadedUid !== user?.uid) { currentUser = null; location.reload(); return; }
-    const firstLoad = !loadedUid;
+    if (loadedUid && loadedUid !== user?.uid) { currentUser = null; ready = false; location.reload(); return; }
+    if (!user) { document.getElementById('authOverlay').style.display = 'flex'; return; }
+    if (loadedUid) return;
     currentUser = user;
-    if (user && firstLoad) loadUser(user.uid);
-    else if (user) return;
-    const authOverlay = document.getElementById('authOverlay');
-
-    if (user) {
-      authOverlay.style.display = 'none';
-
-      document.getElementById('uName').innerText = user.displayName ? user.displayName.split(' ')[0] : 'Investigadora';
-      document.getElementById('uEmail').innerText = user.email || '';
-      document.getElementById('welcomeTitle').innerText = `Bem-vinda, ${user.displayName ? user.displayName.split(' ')[0] : 'Investigadora'}`;
-      
-      if (user.photoURL) {
-        document.getElementById('uAvatar').innerHTML = `<img src="${user.photoURL}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`;
-      } else {
-        document.getElementById('uAvatar').innerText = user.displayName ? user.displayName[0] : 'U';
-      }
-
-      // Escuta em tempo real da Nuvem
-      db.collection('users').doc(user.uid).onSnapshot(doc => {
-        if (doc.exists) {
-          const data = doc.data();
-          if (data.tasks) { tasks = data.tasks; ls_set('phd_tasks', tasks); }
-          if (data.milestones) { milestones = data.milestones; ls_set('phd_milestones', milestones); }
-          if (data.labEntries) { labEntries = data.labEntries; ls_set('phd_labs', labEntries); }
-          if (data.articles) { articles = data.articles; ls_set('phd_arts', articles); }
-          if (data.notes) { notes = data.notes; ls_set('phd_notes', notes); }
-          if (data.analyses) { analyses = data.analyses; ls_set('phd_analyses', analyses); }
-          if (data.note !== undefined) {
-            document.getElementById('progressNote').value = data.note;
-            ls_set('phd_note', data.note);
-          }
-          renderAll();
-        }
-      }, err => {
-        console.error("Erro no onSnapshot:", err);
-      });
-
-      showToast("Painel desbloqueado e sincronizado!");
-    } else {
-      authOverlay.style.display = 'flex';
-    }
+    loadUser(user.uid);
+    const first = user.displayName ? user.displayName.split(' ')[0] : 'Pesquisadora';
+    document.getElementById('uName').innerText = first;
+    document.getElementById('uEmail').innerText = user.email || '';
+    document.getElementById('welcomeTitle').innerText = 'Bem-vinda, ' + first;
+    const av = document.getElementById('uAvatar');
+    if (user.photoURL) av.innerHTML = `<img src="${esc(user.photoURL)}" style="width:100%; height:100%; object-fit:cover;">`;
+    else av.innerText = first[0];
+    showToast('Sincronizando...');
+    // a tela só é liberada depois que a nuvem responde
+    migrate().then(listen).catch(err => { cloudError(err); alert('Não foi possível sincronizar. Confira a conexão e as regras do Firestore e recarregue a página.'); });
   });
 }
 
@@ -1520,7 +1544,7 @@ function resetTimer() {
 
 // --- BACKUP ---
 function exportBackup() {
-  const data = JSON.stringify({ tasks, milestones, labEntries, articles, notes, analyses });
+  const data = JSON.stringify({ tasks, milestones, labEntries, articles, notes, analyses, samples, chapters });
   const blob = new Blob([data], {type: "application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -1542,6 +1566,8 @@ function importBackup(event) {
       if(data.articles) articles = data.articles;
       if(data.notes) notes = data.notes;
       if(data.analyses) analyses = data.analyses;
+      if(data.samples) samples = data.samples;
+      if(data.chapters) chapters = data.chapters;
       syncState();
       renderAll();
       showToast("Dados restaurados com sucesso!");
@@ -1558,6 +1584,9 @@ function renderAll() {
   renderArtList();
   renderList('note');
   renderList('ana');
+  renderList('smp');
+  renderList('cap');
+  renderTable();
   updateStats();
 }
 
@@ -1590,7 +1619,8 @@ const DEFS = {
 function fieldsHtml(prefix, fields, item) {
   return '<div class="formgrid">' + fields.map(([k,l,t='text',full]) => {
     const id = prefix + k, v = esc(item[k]);
-    const input = Array.isArray(t) ? `<select id="${id}">${t.map(o => `<option ${item[k]===o?'selected':''}>${o}</option>`).join('')}</select>`
+    const input = typeof t==='function' ? `<select id="${id}">${t().map(([val,txt]) => `<option value="${esc(val)}" ${item[k]===val?'selected':''}>${esc(txt)}</option>`).join('')}</select>`
+      : Array.isArray(t) ? `<select id="${id}">${t.map(o => `<option ${item[k]===o?'selected':''}>${o}</option>`).join('')}</select>`
       : (t==='area'||t==='big') ? `<textarea id="${id}" style="height:${t==='big'?220:70}px; resize:vertical;">${v}</textarea>`
       : `<input id="${id}" type="${t}" value="${v}">`;
     return `<div class="${full?'full':''}"><label for="${id}">${l}</label>${input}</div>`;
@@ -1644,17 +1674,17 @@ function saveItem(kind) {
   if (!data.title) return showToast('Dê um título antes de salvar.');
   const item = { ...data, id: selected[kind] || uid() };
   def.set(selected[kind] ? def.list().map(i => i.id === item.id ? item : i) : [item, ...def.list()]);
-  syncState(); openItem(kind, item.id); showToast('Salvo!');
+  syncState(); openItem(kind, item.id); renderTable(); showToast('Salvo!');
 }
 function deleteItem(kind, id) {
   if (!confirm('Excluir este item?')) return;
   DEFS[kind].set(DEFS[kind].list().filter(i => i.id !== id));
   selected[kind] = null; document.getElementById(kind+'Form').innerHTML = '';
-  syncState(); renderList(kind);
+  syncState(); renderList(kind); renderTable();
 }
 function handleGlobalSearch(query) {
   const q = query.toLowerCase().trim();
-  renderTasks(q); renderLabList(q); renderArtList(q); renderList('note', q); renderList('ana', q);
+  renderTasks(q); renderLabList(q); renderArtList(q); renderList('note', q); renderList('ana', q); renderList('smp', q); renderList('cap', q);
 }
 function openMatrixModal() {
   const cols = [['title','Título'],['year','Ano'],['material','Material'],['methodology','Síntese'],['techniques','Caracterização'],['results','Achados'],['limits','Lacunas']];
@@ -1662,6 +1692,60 @@ function openMatrixModal() {
     `<div style="overflow-x:auto;"><table class="matrix-table"><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${
       articles.map(a=>`<tr>${cols.map(c=>`<td>${esc(a[c[0]])||'-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   openModal('modalMatrix');
+}
+
+
+// --- AMOSTRAS, COMPARATIVO, MAPA DA TESE E BIBTEX ---
+const METRICS = [['yield','Rendimento (%)'],['ash','Cinzas (%)'],['bet','Área BET (m²/g)'],['vmicro','Vol. microporos (cm³/g)'],['n','N (at.%)'],['idig','ID/IG'],
+  ['co2_0','CO₂ a 0 °C (mmol/g)'],['co2_25','CO₂ a 25 °C (mmol/g)'],['sel','Seletividade CO₂/N₂'],['qst','Qst (kJ/mol)'],
+  ['product','Produto principal'],['fe','Eficiência faradaica (%)'],['pot','Potencial (V vs. RHE)'],['j','j (mA/cm²)'],['stab','Estabilidade (h)']];
+const SYN = [['batch','Lote / origem do lodo'],['pre','Pré-tratamento'],['activator','Agente ativante / dopante'],['ratio','Proporção lodo:agente'],
+  ['temp','Temperatura (°C)'],['time','Tempo (h)'],['rate','Rampa (°C/min)'],['atm','Atmosfera']];
+const chapterOpts = () => [['','Sem capítulo'], ...chapters.map(c => [c.id, c.title])];
+DEFS.smp = { list:()=>samples, set:v=>samples=v, name:'Amostra', fields:[['title','Código da amostra','text',1], ['date','Data da síntese','date'], ['storage','Onde está guardada'],
+  ...SYN, ['wash','Lavagem e secagem','area',1], ...METRICS, ['obs','Observações (metais residuais, segurança, desvios)','area',1]] };
+DEFS.cap = { list:()=>chapters, set:v=>chapters=v, name:'Capítulo', fields:[['title','Título do capítulo','text',1], ['status','Situação',['Planejado','Coletando dados','Escrevendo','Em revisão','Concluído']],
+  ['objective','Objetivo específico','area',1], ['gaps','O que ainda falta','area',1]] };
+selected.smp = selected.cap = null;
+ART_FIELDS.push(['chapter','Capítulo da tese',chapterOpts,1]);
+DEFS.ana.fields.push(['chapter','Capítulo da tese',chapterOpts,1]);
+
+const linked = (title, items, open) => `<h4 style="margin:18px 0 8px;">${title}</h4>` + (items.map(i => `<div class="row-item" onclick="${open(i)}">${esc(i.title)} ${esc(i.technique||'')}</div>`).join('') || '<p style="font-size:0.8rem; color:var(--text-muted);">Nada ligado ainda.</p>');
+const baseOpenItem = openItem;
+openItem = function(kind, id) {
+  baseOpenItem(kind, id);
+  const box = document.getElementById(kind+'Form');
+  const goAna = a => `switchTab('ana'); openItem('ana','${a.id}')`;
+  if (kind==='smp' && id) { const s = samples.find(x => x.id===id); box.insertAdjacentHTML('beforeend', linked('Análises desta amostra', analyses.filter(a => (a.sample||'').split(/[,;]/).some(c => c.trim().toLowerCase()===s.title.trim().toLowerCase())), goAna)); }
+  if (kind==='cap' && id) box.insertAdjacentHTML('beforeend', linked('Análises', analyses.filter(a => a.chapter===id), goAna) + linked('Artigos', articles.filter(a => a.chapter===id), a => `switchTab('art'); selectArt('${a.id}')`));
+};
+
+function renderTable() {
+  document.getElementById('cmpTable').innerHTML = !samples.length ? '<p>Cadastre amostras para compará-las.</p>' :
+    `<table class="matrix-table"><thead><tr><th>Amostra</th>${[...SYN,...METRICS].map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${samples.map(s =>
+      `<tr><td><strong>${esc(s.title)}</strong></td>${[...SYN,...METRICS].map(c=>`<td>${esc(s[c[0]])||'-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/plain;charset=utf-8'})); a.download = name; a.click();
+}
+function exportCsv() {
+  const cols = [['title','Amostra'], ...SYN, ...METRICS];
+  const cell = v => '"' + String(v ?? '').replace(/^[=+@]/, "'$&").replace(/"/g,'""') + '"';
+  download('amostras.csv', '\ufeff' + [cols.map(c=>cell(c[1])), ...samples.map(s => cols.map(c=>cell(s[c[0]])))].map(r => r.join(';')).join('\r\n'));
+}
+function exportBib() {
+  const clean = v => String(v||'').replace(/[{}\\]/g,'').replace(/([&%#_])/g,'\\$1');
+  download('referencias.bib', articles.map(a => {
+    const doi = (a.link||'').match(/10\.\d{4,}\/\S+/)?.[0];
+    const key = (a.authors||'ref').split(/[;, ]/)[0].normalize('NFD').replace(/[^A-Za-z]/g,'') + (a.year||'') + '_' + a.id;
+    return `@article{${key},\n  title = {${clean(a.title)}},\n  author = {${clean(a.authors).split(';').map(s=>s.trim()).join(' and ')}},\n  journal = {${clean(a.journal)}},\n  year = {${a.year||''}}${doi?`,\n  doi = {${doi}}`:''}\n}`;
+  }).join('\n\n'));
+}
+function suggestChapters() {
+  if (chapters.length) return showToast('O mapa já tem capítulos.');
+  chapters = ['Revisão da literatura','Caracterização do lodo têxtil','Síntese e caracterização dos carbonos nanoestruturados','Captura de CO₂','Conversão eletrocatalítica de CO₂']
+    .map(title => ({ id: uid(), title, status:'Planejado', objective:'', gaps:'' }));
+  syncState(); renderList('cap');
 }
 
 window.onload = function() {
