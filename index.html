@@ -735,6 +735,7 @@ label {
               <input id="taskDue" type="date">
               <select id="taskCat">
                 <option value="Lab">🧪 Lab</option>
+                <option value="Reunião">👥 Reunião</option>
                 <option value="Artigo">📄 Artigo</option>
                 <option value="Escrita">✍️ Escrita</option>
                 <option value="Burocracia">📋 Burocracia</option>
@@ -972,6 +973,16 @@ label {
     </div>
   </div>
 </div>
+
+<div class="modal-overlay" id="modalDay"><div class="modal" style="max-width:420px;">
+  <div class="section-title"><span id="dayTitle"></span><button class="btn-secondary btn-sm" onclick="closeModal('modalDay')">Fechar</button></div>
+  <div id="dayList"></div>
+  <label for="dayTask">Nova tarefa</label><input id="dayTask">
+  <label for="dayCat">Categoria</label><select id="dayCat"><option>Reunião</option><option selected>Lab</option><option>Artigo</option><option>Escrita</option><option>Burocracia</option></select>
+  <label for="dayPrio">Prioridade</label><select id="dayPrio"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select>
+  <label for="dayRepeat">Repetir</label><select id="dayRepeat"><option value="0">Não repetir</option><option value="7">Toda semana (12 vezes)</option><option value="14">A cada 2 semanas (12 vezes)</option></select>
+  <button class="btn-black" onclick="addDayTask()" style="margin-top:15px; width:100%;">Adicionar tarefa</button>
+</div></div>
 
 <script>
 // ==========================================
@@ -1511,7 +1522,7 @@ function renderCalendar() {
     const hasTasks = dayTasks.length > 0;
     const taskTitles = dayTasks.map(t => t.title).join(', ');
 
-    gridHtml += `<span class="cal-day ${isToday ? 'active' : ''} ${hasTasks ? 'has-tasks' : ''}" title="${hasTasks ? 'Tarefas: ' + taskTitles : ''}" onclick="${hasTasks ? `showToast('Tarefas em ${d}/${month+1}:${taskTitles}')` : ''}">${d}</span>`;
+    gridHtml += `<span class="cal-day ${isToday ? 'active' : ''} ${hasTasks ? 'has-tasks' : ''}" role="button" tabindex="0" title="${esc(taskTitles)}" onclick="openDay('${dateStr}')" onkeydown="if(event.key==='Enter') openDay('${dateStr}')">${d}</span>`;
   }
   
   const totalCells = firstDay + daysInMonth;
@@ -1746,6 +1757,35 @@ function suggestChapters() {
   chapters = ['Revisão da literatura','Caracterização do lodo têxtil','Síntese e caracterização dos carbonos nanoestruturados','Captura de CO₂','Conversão eletrocatalítica de CO₂']
     .map(title => ({ id: uid(), title, status:'Planejado', objective:'', gaps:'' }));
   syncState(); renderList('cap');
+}
+
+// --- TAREFA PELO CALENDÁRIO ---
+let dayDate = '';
+function openDay(date) {
+  dayDate = date;
+  document.getElementById('dayTitle').innerText = formatDate(date);
+  renderDayList();
+  openModal('modalDay');
+  document.getElementById('dayTask').focus();
+}
+function renderDayList() {
+  document.getElementById('dayList').innerHTML = tasks.filter(t => t.due === dayDate).map(t =>
+    `<label style="display:flex; gap:8px; text-transform:none; font-size:0.86rem;"><input type="checkbox" style="width:auto;" ${t.done?'checked':''} onchange="toggleTask('${t.id}'); renderDayList()">${esc(t.title)}</label>`).join('')
+    || '<p style="font-size:0.8rem; color:var(--text-muted);">Nenhuma tarefa neste dia.</p>';
+}
+function addDayTask() {
+  const title = document.getElementById('dayTask').value.trim();
+  if (!title) return showToast('Insira o título da tarefa!');
+  const [y,m,d] = dayDate.split('-').map(Number), step = Number(document.getElementById('dayRepeat').value);
+  for (let k = 0; k < (step ? 12 : 1); k++) {
+    const x = new Date(y, m-1, d + k*step);
+    const due = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+    tasks.push({ id: uid(), title, due, cat: document.getElementById('dayCat').value, prio: document.getElementById('dayPrio').value, done: false });
+  }
+  document.getElementById('dayTask').value = '';
+  document.getElementById('dayRepeat').value = '0';
+  syncState(); renderTasks(); renderCalendar(); updateStats(); renderDayList();
+  showToast(step ? '12 datas agendadas!' : 'Tarefa adicionada!');
 }
 
 window.onload = function() {
