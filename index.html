@@ -747,7 +747,7 @@ label {
           <i class="fa-solid fa-users"></i> Reuniões
         </button>
         <button class="nav-item" data-tab="prod" onclick="switchTab('prod')">
-          <i class="fa-solid fa-award"></i> Requisitos & Produção
+          <i class="fa-solid fa-list-check"></i> Atividades do Projeto/Bolsa
         </button>
       </nav>
 
@@ -919,16 +919,16 @@ label {
       </div>
     </section>
 
-    <!-- TAB: REQUISITOS & PRODUÇÃO -->
+    <!-- TAB: ATIVIDADES DO PROJETO/BOLSA -->
     <section class="tab-content" id="tab-prod">
       <div class="split">
         <div class="lcol card">
-          <div class="section-title"><span>Requisitos & Produção</span></div>
-          <input id="prodSearch" placeholder="🔍 Buscar..." oninput="renderList('prod')" style="margin-bottom:10px;">
-          <button class="btn-black btn-sm" onclick="openItem('prod', null)" style="margin-bottom:14px; width:100%;">+ Novo item</button>
+          <div class="section-title"><span>Atividades do Projeto/Bolsa</span></div>
+          <input id="prodSearch" placeholder="🔍 Buscar atividades..." oninput="renderList('prod')" style="margin-bottom:10px;">
+          <button class="btn-black btn-sm" onclick="openItem('prod', null)" style="margin-bottom:14px; width:100%;">+ Nova atividade</button>
           <div id="prodList"></div>
         </div>
-        <div class="rcol card"><div id="prodForm"><p style="color:var(--text-muted); font-size:0.85rem;">Acompanhe requisitos do programa, bolsa, artigos e congressos.</p></div></div>
+        <div class="rcol card"><div id="prodForm"><p style="color:var(--text-muted); font-size:0.85rem;">Cadastre e acompanhe as atividades previstas no projeto/bolsa que devem ser atendidas.</p></div></div>
       </div>
     </section>
 
@@ -2034,13 +2034,13 @@ const DEFS = {
     ]
   },
   prod: {
-    list: () => production, set: v => production = v, col: 'production', name: 'Requisito ou produção',
+    list: () => production, set: v => production = v, col: 'production', name: 'Atividade do Projeto/Bolsa',
     fields: [
-      ['title','Título','text',1],
-      ['type','Tipo',['Requisito do programa/bolsa','Artigo em preparação','Congresso','Curso ou disciplina','Orientação','Certificado','Patente']],
-      ['status','Situação',['A fazer','Em andamento','Submetido','Em revisão','Concluído']],
-      ['date','Prazo ou data','date'], ['target','Revista ou evento'],
-      ['link','Link ou pasta do comprovante','text',1], ['obs','Observações, seções e figuras que faltam','big',1]
+      ['title','Atividade prevista','text',1],
+      ['type','Categoria',['Atividade do projeto','Obrigação da bolsa','Relatório / prestação de contas','Meta / entregável','Artigo / publicação','Evento / congresso','Disciplina / curso','Outro']],
+      ['status','Situação',['Pendente','Em andamento','Aguardando aprovação','Concluída']],
+      ['date','Prazo previsto','date'], ['target','Vinculada a (edital / agência / meta)'],
+      ['link','Link ou pasta do comprovante','text',1], ['obs','Descrição da atividade e critérios para atender','big',1]
     ]
   },
   reag: {
