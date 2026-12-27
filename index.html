@@ -459,6 +459,30 @@ label {
 .formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 .formgrid .full { grid-column: 1 / -1; }
 
+
+.opt-fields-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px dashed #bcd1c1;
+}
+.opt-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.opt-field-row input { margin: 0; }
+.opt-add-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.opt-add-bar select { flex: 1; min-width: 180px; }
+
 /* LIST ITEMS */
 .row-item {
   display: flex;
@@ -1970,7 +1994,7 @@ const DEFS = {
     list: () => samples, set: v => samples = v, col: 'samples', name: 'Amostra',
     fields: [
       ['title','Código da amostra','text',1], ['date','Data da síntese','date'], ['storage','Onde está guardada'],
-      ...SYN, ['wash','Lavagem e secagem','area',1], ...METRICS,
+      ...SYN, ['wash','Lavagem e secagem','area',1],
       ['obs','Observações (metais residuais, segurança, desvios)','area',1]
     ]
   },
@@ -2098,6 +2122,11 @@ function openItem(kind, id) {
       </div>`
     );
   }
+  if (kind === 'smp') {
+    const saveBtn = box.querySelector('button[onclick^="saveItem"]');
+    const extraHtml = buildSmpExtraFieldsHtml(item);
+    if (saveBtn) saveBtn.insertAdjacentHTML('beforebegin', extraHtml);
+  }
   if (kind === 'smp' && id) {
     const smpAnalyses = analyses.filter(a => a.sampleId === id || (a.sample && samples.find(s=>s.id===id)?.title && a.sample.toLowerCase().includes(samples.find(s=>s.id===id).title.toLowerCase())));
     const smpLabs = labEntries.filter(l => l.sampleId === id);
@@ -2115,9 +2144,81 @@ function openItem(kind, id) {
   renderList(kind);
 }
 
+
+function makeSmpOptRowHtml(label, value, key = '') {
+  return `<div class="opt-field-row" data-key="${esc(key)}">
+    <input class="smp-opt-lbl" placeholder="Nome da análise (ex: Umidade %)" value="${esc(label)}">
+    <input class="smp-opt-val" placeholder="Valor / resultado" value="${esc(value)}">
+    <button type="button" class="btn-danger btn-sm" title="Remover campo" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+  </div>`;
+}
+
+function buildSmpExtraFieldsHtml(item) {
+  let rows = '';
+  METRICS.forEach(([k, lbl]) => {
+    if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
+      rows += makeSmpOptRowHtml(lbl, item[k], k);
+    }
+  });
+  (item.customFields || []).forEach(cf => {
+    if (cf && (cf.label || cf.value)) {
+      rows += makeSmpOptRowHtml(cf.label || '', cf.value || '', '');
+    }
+  });
+  const metricOptions = METRICS.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('');
+  return `
+    <div class="opt-fields-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="font-size:0.84rem; color:var(--accent-green-dark);">📊 Propriedades & Análises (Opcional)</strong>
+        <small style="color:var(--text-muted); font-size:0.72rem;">Adicione só o que mediu</small>
+      </div>
+      <div id="smpOptRows">${rows || '<p id="smpOptEmpty" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Nenhum parâmetro adicionado ainda.</p>'}</div>
+      <div class="opt-add-bar">
+        <select id="smpMetricSelect">
+          <option value="">+ Escolher parâmetro padrão (BET, CO₂, FE%...)</option>
+          ${metricOptions}
+        </select>
+        <button type="button" class="btn-secondary btn-sm" onclick="addSmpMetricRow()">Adicionar selecionado</button>
+        <button type="button" class="btn-black btn-sm" onclick="addSmpCustomRow()">+ Outra informação</button>
+      </div>
+    </div>`;
+}
+
+function addSmpMetricRow() {
+  const sel = document.getElementById('smpMetricSelect');
+  const key = sel.value;
+  if (!key) return showToast('Escolha um parâmetro na lista.');
+  const existing = document.querySelector(`#smpOptRows .opt-field-row[data-key="${key}"]`);
+  if (existing) { existing.querySelector('.smp-opt-val').focus(); return showToast('Esse campo já foi adicionado.'); }
+  const lbl = METRICS.find(m => m[0] === key)?.[1] || key;
+  document.getElementById('smpOptEmpty')?.remove();
+  document.getElementById('smpOptRows').insertAdjacentHTML('beforeend', makeSmpOptRowHtml(lbl, '', key));
+  sel.value = '';
+}
+
+function addSmpCustomRow() {
+  document.getElementById('smpOptEmpty')?.remove();
+  document.getElementById('smpOptRows').insertAdjacentHTML('beforeend', makeSmpOptRowHtml('', '', ''));
+  const rows = document.querySelectorAll('#smpOptRows .opt-field-row');
+  rows[rows.length - 1]?.querySelector('.smp-opt-lbl')?.focus();
+}
+
 function saveItem(kind) {
   const def = DEFS[kind], data = readFields(kind + '_', def.fields);
   if (!data.title) return showToast('Dê um título antes de salvar.');
+  if (kind === 'smp') {
+    METRICS.forEach(([k]) => { data[k] = ''; });
+    const customFields = [];
+    document.querySelectorAll('#smpOptRows .opt-field-row').forEach(row => {
+      const key = row.dataset.key || '';
+      const label = row.querySelector('.smp-opt-lbl').value.trim();
+      const value = row.querySelector('.smp-opt-val').value.trim();
+      if (!label && !value) return;
+      if (key && METRICS.some(m => m[0] === key)) data[key] = value;
+      else customFields.push({ label, value });
+    });
+    data.customFields = customFields;
+  }
   const item = { ...data, id: selected[kind] || uid() };
   def.set(selected[kind] ? def.list().map(i => i.id === item.id ? item : i) : [item, ...def.list()]);
   syncCollection(def.col);
@@ -2208,9 +2309,12 @@ function renderCmpChart() {
 }
 
 function renderTable() {
+  const customLabels = [...new Set(samples.flatMap(s => (s.customFields || []).map(c => c.label).filter(Boolean)))];
   document.getElementById('cmpTable').innerHTML = !samples.length ? '<p style="font-size:0.85rem; color:var(--text-muted);">Cadastre amostras para compará-las.</p>' :
-    `<table class="matrix-table"><thead><tr><th>Amostra</th>${[...SYN,...METRICS].map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${samples.map(s =>
-      `<tr><td><strong>${esc(s.title)}</strong></td>${[...SYN,...METRICS].map(c=>`<td>${esc(s[c[0]])||'-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    `<table class="matrix-table"><thead><tr><th>Amostra</th>${[...SYN,...METRICS].map(c=>`<th>${c[1]}</th>`).join('')}${customLabels.map(l=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${samples.map(s => {
+      const cMap = Object.fromEntries((s.customFields || []).map(c => [c.label, c.value]));
+      return `<tr><td><strong>${esc(s.title)}</strong></td>${[...SYN,...METRICS].map(c=>`<td>${esc(s[c[0]])||'-'}</td>`).join('')}${customLabels.map(l=>`<td>${esc(cMap[l])||'-'}</td>`).join('')}</tr>`;
+    }).join('')}</tbody></table>`;
   renderCmpChart();
 }
 
@@ -2218,9 +2322,15 @@ function download(name, text) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click();
 }
 function exportCsv() {
+  const customLabels = [...new Set(samples.flatMap(s => (s.customFields || []).map(c => c.label).filter(Boolean)))];
   const cols = [['title','Amostra'], ...SYN, ...METRICS];
   const cell = v => '"' + String(v ?? '').replace(/^[=+@]/, "'$&").replace(/"/g,'""') + '"';
-  download('amostras.csv', '\ufeff' + [cols.map(c=>cell(c[1])), ...samples.map(s => cols.map(c=>cell(s[c[0]])))].map(r => r.join(';')).join('\r\n'));
+  const header = [...cols.map(c=>cell(c[1])), ...customLabels.map(cell)];
+  const rows = samples.map(s => {
+    const cMap = Object.fromEntries((s.customFields || []).map(c => [c.label, c.value]));
+    return [...cols.map(c=>cell(s[c[0]])), ...customLabels.map(l=>cell(cMap[l]))];
+  });
+  download('amostras.csv', '\ufeff' + [header, ...rows].map(r => r.join(';')).join('\r\n'));
 }
 function exportBib() {
   const clean = v => String(v||'').replace(/[{}\\]/g,'').replace(/([&%#_])/g,'\\$1');
