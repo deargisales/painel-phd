@@ -1965,6 +1965,13 @@ const SYN = [
   ['temp','Temperatura (°C)'], ['time','Tempo (h)'], ['rate','Rampa (°C/min)'], ['atm','Atmosfera']
 ];
 
+const SMP_EXTRA_META = [
+  ['wash','Lavagem e secagem'],
+  ['obs','Observações (metais residuais, segurança, desvios)']
+];
+
+const SMP_OPTIONAL_FIELDS = [...SYN, ...SMP_EXTRA_META, ...METRICS];
+
 const YN = ['Pendente', 'Feito', 'Não se aplica'];
 
 const DEFS = {
@@ -1993,9 +2000,7 @@ const DEFS = {
   smp: {
     list: () => samples, set: v => samples = v, col: 'samples', name: 'Amostra',
     fields: [
-      ['title','Código da amostra','text',1], ['date','Data da síntese','date'], ['storage','Onde está guardada'],
-      ...SYN, ['wash','Lavagem e secagem','area',1],
-      ['obs','Observações (metais residuais, segurança, desvios)','area',1]
+      ['title','Código da amostra','text',1], ['date','Data da síntese','date'], ['storage','Onde está guardada']
     ]
   },
   cap: {
@@ -2155,7 +2160,7 @@ function makeSmpOptRowHtml(label, value, key = '') {
 
 function buildSmpExtraFieldsHtml(item) {
   let rows = '';
-  METRICS.forEach(([k, lbl]) => {
+  SMP_OPTIONAL_FIELDS.forEach(([k, lbl]) => {
     if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
       rows += makeSmpOptRowHtml(lbl, item[k], k);
     }
@@ -2165,18 +2170,22 @@ function buildSmpExtraFieldsHtml(item) {
       rows += makeSmpOptRowHtml(cf.label || '', cf.value || '', '');
     }
   });
-  const metricOptions = METRICS.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('');
+  const optGroups = `
+    <optgroup label="Síntese e Lodo">${SYN.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
+    <optgroup label="Lavagem e Observações">${SMP_EXTRA_META.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
+    <optgroup label="Propriedades e Análises">${METRICS.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
+  `;
   return `
     <div class="opt-fields-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <strong style="font-size:0.84rem; color:var(--accent-green-dark);">📊 Propriedades & Análises (Opcional)</strong>
-        <small style="color:var(--text-muted); font-size:0.72rem;">Adicione só o que mediu</small>
+        <strong style="font-size:0.84rem; color:var(--accent-green-dark);">➕ Informações Adicionais (Opcional)</strong>
+        <small style="color:var(--text-muted); font-size:0.72rem;">Adicione só o que precisar</small>
       </div>
-      <div id="smpOptRows">${rows || '<p id="smpOptEmpty" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Nenhum parâmetro adicionado ainda.</p>'}</div>
+      <div id="smpOptRows">${rows || '<p id="smpOptEmpty" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Nenhuma informação adicional inserida ainda.</p>'}</div>
       <div class="opt-add-bar">
         <select id="smpMetricSelect">
-          <option value="">+ Escolher parâmetro padrão (BET, CO₂, FE%...)</option>
-          ${metricOptions}
+          <option value="">+ Escolher campo padrão (Lote, Temp., BET, Lavagem, Obs...)</option>
+          ${optGroups}
         </select>
         <button type="button" class="btn-secondary btn-sm" onclick="addSmpMetricRow()">Adicionar selecionado</button>
         <button type="button" class="btn-black btn-sm" onclick="addSmpCustomRow()">+ Outra informação</button>
@@ -2190,7 +2199,7 @@ function addSmpMetricRow() {
   if (!key) return showToast('Escolha um parâmetro na lista.');
   const existing = document.querySelector(`#smpOptRows .opt-field-row[data-key="${key}"]`);
   if (existing) { existing.querySelector('.smp-opt-val').focus(); return showToast('Esse campo já foi adicionado.'); }
-  const lbl = METRICS.find(m => m[0] === key)?.[1] || key;
+  const lbl = SMP_OPTIONAL_FIELDS.find(m => m[0] === key)?.[1] || key;
   document.getElementById('smpOptEmpty')?.remove();
   document.getElementById('smpOptRows').insertAdjacentHTML('beforeend', makeSmpOptRowHtml(lbl, '', key));
   sel.value = '';
@@ -2207,14 +2216,14 @@ function saveItem(kind) {
   const def = DEFS[kind], data = readFields(kind + '_', def.fields);
   if (!data.title) return showToast('Dê um título antes de salvar.');
   if (kind === 'smp') {
-    METRICS.forEach(([k]) => { data[k] = ''; });
+    SMP_OPTIONAL_FIELDS.forEach(([k]) => { data[k] = ''; });
     const customFields = [];
     document.querySelectorAll('#smpOptRows .opt-field-row').forEach(row => {
       const key = row.dataset.key || '';
       const label = row.querySelector('.smp-opt-lbl').value.trim();
       const value = row.querySelector('.smp-opt-val').value.trim();
       if (!label && !value) return;
-      if (key && METRICS.some(m => m[0] === key)) data[key] = value;
+      if (key && SMP_OPTIONAL_FIELDS.some(m => m[0] === key)) data[key] = value;
       else customFields.push({ label, value });
     });
     data.customFields = customFields;
