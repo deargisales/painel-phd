@@ -646,6 +646,12 @@ label {
         <button class="nav-item" data-tab="art" onclick="switchTab('art')">
           <i class="fa-solid fa-book-open"></i> Artigos & Leituras
         </button>
+        <button class="nav-item" data-tab="ana" onclick="switchTab('ana')">
+          <i class="fa-solid fa-microscope"></i> Análises & Resultados
+        </button>
+        <button class="nav-item" data-tab="note" onclick="switchTab('note')">
+          <i class="fa-solid fa-note-sticky"></i> Anotações
+        </button>
         <button class="nav-item" data-tab="pom" onclick="switchTab('pom')">
           <i class="fa-solid fa-stopwatch"></i> Timer Pomodoro
         </button>
@@ -801,6 +807,34 @@ label {
         <div class="rcol card">
           <div id="artForm"></div>
         </div>
+      </div>
+    </section>
+
+    <section class="tab-content" id="tab-ana">
+      <div class="split">
+        <div class="lcol card">
+          <div class="section-title"><span>Análises</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+            <input id="anaSearch" placeholder="Buscar por amostra, técnica..." oninput="renderList('ana')">
+            <button class="btn-black btn-sm" onclick="openItem('ana', null)">Registrar análise</button>
+          </div>
+          <div id="anaList"></div>
+        </div>
+        <div class="rcol card"><div id="anaForm"><p style="color:var(--text-muted); font-size:0.85rem;">Registre uma análise com o link da pasta e a sua interpretação.</p></div></div>
+      </div>
+    </section>
+
+    <section class="tab-content" id="tab-note">
+      <div class="split">
+        <div class="lcol card">
+          <div class="section-title"><span>Anotações</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+            <input id="noteSearch" placeholder="Buscar anotações..." oninput="renderList('note')">
+            <button class="btn-black btn-sm" onclick="openItem('note', null)">Nova anotação</button>
+          </div>
+          <div id="noteList"></div>
+        </div>
+        <div class="rcol card"><div id="noteForm"><p style="color:var(--text-muted); font-size:0.85rem;">Guarde ideias, dúvidas e reuniões de orientação.</p></div></div>
       </div>
     </section>
 
@@ -974,6 +1008,8 @@ function syncState() {
   ls_set('phd_labs', labEntries);
   ls_set('phd_arts', articles);
   ls_set('phd_note', currentNote);
+  ls_set('phd_notes', notes);
+  ls_set('phd_analyses', analyses);
 
   // 2. Gravação na Nuvem (Firebase Firestore)
   if (firebaseActive && currentUser) {
@@ -982,6 +1018,8 @@ function syncState() {
       milestones,
       labEntries,
       articles,
+      notes,
+      analyses,
       note: currentNote,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true }).catch(err => {
@@ -1039,6 +1077,8 @@ function initCloudSync() {
           if (data.milestones) { milestones = data.milestones; ls_set('phd_milestones', milestones); }
           if (data.labEntries) { labEntries = data.labEntries; ls_set('phd_labs', labEntries); }
           if (data.articles) { articles = data.articles; ls_set('phd_arts', articles); }
+          if (data.notes) { notes = data.notes; ls_set('phd_notes', notes); }
+          if (data.analyses) { analyses = data.analyses; ls_set('phd_analyses', analyses); }
           if (data.note !== undefined) {
             document.getElementById('progressNote').value = data.note;
             ls_set('phd_note', data.note);
@@ -1083,12 +1123,6 @@ const notifBtn = document.getElementById('notifBtn');
 const notifDropdown = document.getElementById('notifDropdown');
 notifBtn.addEventListener('click', (e) => { e.stopPropagation(); notifDropdown.classList.toggle('show'); });
 document.addEventListener('click', () => notifDropdown.classList.remove('show'));
-
-function handleGlobalSearch(query) {
-  const q = query.toLowerCase().trim();
-  if(!q) { renderTasks(); renderLabList(); renderArtList(); return; }
-  renderTasks(q); renderLabList(q); renderArtList(q);
-}
 
 // --- ESTATÍSTICAS ---
 function updateStats() {
@@ -1375,7 +1409,7 @@ function deleteLab(id) {
 // --- ARTIGOS & BIBLIOTECA ---
 function renderArtList(filterQuery = '') {
   const box = document.getElementById('artList');
-  let filtered = filterQuery ? articles.filter(a => a.title.toLowerCase().includes(filterQuery)) : articles;
+  let filtered = filterQuery ? articles.filter(a => matches(a, filterQuery)) : articles;
   if(filtered.length === 0) {
     box.innerHTML = `<p style="font-size:0.8rem; color:var(--text-muted); padding:10px;">Nenhum artigo encontrado.</p>`;
     return;
@@ -1402,91 +1436,11 @@ function newArt() {
   renderArtList();
 }
 
-function renderArtForm(art = null) {
-  const formBox = document.getElementById('artForm');
-  if(!art) {
-    formBox.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Selecione um artigo ou adicione um novo.</p>`;
-    return;
-  }
-  formBox.innerHTML = `
-    <div class="section-title">
-      <span>📚 ${art.id ? 'Editar Fichamento' : 'Novo Artigo'}</span>
-      ${art.id ? `<button class="btn-danger btn-sm" onclick="deleteArt('${art.id}')">Excluir</button>` : ''}
-    </div>
-    <div class="formgrid">
-      <div class="full"><label>Título da Publicação</label><input id="aTitle" value="${art.title || ''}"></div>
-      <div><label>Autores</label><input id="aAuthors" value="${art.authors || ''}"></div>
-      <div><label>Ano</label><input id="aYear" type="number" value="${art.year || ''}"></div>
-      <div><label>Periódico / DOI</label><input id="aJournal" value="${art.journal || ''}"></div>
-      <div><label>Status</label>
-        <select id="aStatus">
-          <option value="A Ler" ${art.status==='A Ler'?'selected':''}>📖 A Ler</option>
-          <option value="Lendo" ${art.status==='Lendo'?'selected':''}>⏳ Lendo</option>
-          <option value="Fichado" ${art.status==='Fichado'?'selected':''}>✅ Fichado</option>
-        </select>
-      </div>
-      <div class="full"><label>Objetivo</label><textarea id="aObj" style="height:55px; resize:none;">${art.objective || ''}</textarea></div>
-      <div class="full"><label>Metodologia</label><textarea id="aMeth" style="height:55px; resize:none;">${art.methodology || ''}</textarea></div>
-      <div class="full"><label>Achados</label><textarea id="aRes" style="height:55px; resize:none;">${art.results || ''}</textarea></div>
-    </div>
-    <button class="btn-black" onclick="saveArt()" style="margin-top:15px; width:100%;">Salvar Fichamento</button>
-  `;
-}
-
-function saveArt() {
-  const title = document.getElementById('aTitle').value;
-  if(!title) return;
-  const artData = {
-    id: selectedArtId || uid(), title,
-    authors: document.getElementById('aAuthors').value,
-    year: document.getElementById('aYear').value,
-    journal: document.getElementById('aJournal').value,
-    status: document.getElementById('aStatus').value,
-    objective: document.getElementById('aObj').value,
-    methodology: document.getElementById('aMeth').value,
-    results: document.getElementById('aRes').value
-  };
-
-  if(selectedArtId) { articles = articles.map(a => a.id === selectedArtId ? artData : a); }
-  else { articles.unshift(artData); selectedArtId = artData.id; }
-
-  syncState(); renderArtList(); renderArtForm(artData); updateStats();
-  showToast("Artigo salvo!");
-}
-
 function deleteArt(id) {
   articles = articles.filter(a => a.id !== id);
   selectedArtId = null;
   syncState(); renderArtList(); renderArtForm(null); updateStats();
   showToast("Artigo removido.");
-}
-
-function openMatrixModal() {
-  const container = document.getElementById('matrixTableContainer');
-  if(articles.length === 0) {
-    container.innerHTML = `<p style="padding:20px; text-align:center; color:var(--text-muted);">Nenhum artigo fichado.</p>`;
-  } else {
-    container.innerHTML = `
-      <table class="matrix-table">
-        <thead>
-          <tr><th>Título & Autores</th><th>Ano</th><th>Status</th><th>Objetivo</th><th>Metodologia</th><th>Resultados</th></tr>
-        </thead>
-        <tbody>
-          ${articles.map(a => `
-            <tr>
-              <td><strong>${a.title}</strong><br><small style="color:var(--text-muted);">${a.authors || '-'}</small></td>
-              <td>${a.year || '-'}</td>
-              <td><span class="badge badge-${a.status==='Fichado'?'baixa':'media'}">${a.status}</span></td>
-              <td>${a.objective || '-'}</td>
-              <td>${a.methodology || '-'}</td>
-              <td>${a.results || '-'}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    `;
-  }
-  openModal('modalMatrix');
 }
 
 // --- CALENDÁRIO ---
@@ -1546,7 +1500,7 @@ function resetTimer() {
 
 // --- BACKUP ---
 function exportBackup() {
-  const data = JSON.stringify({ tasks, milestones, labEntries, articles });
+  const data = JSON.stringify({ tasks, milestones, labEntries, articles, notes, analyses });
   const blob = new Blob([data], {type: "application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -1566,6 +1520,8 @@ function importBackup(event) {
       if(data.milestones) milestones = data.milestones;
       if(data.labEntries) labEntries = data.labEntries;
       if(data.articles) articles = data.articles;
+      if(data.notes) notes = data.notes;
+      if(data.analyses) analyses = data.analyses;
       syncState();
       renderAll();
       showToast("Dados restaurados com sucesso!");
@@ -1580,7 +1536,112 @@ function renderAll() {
   renderCalendar();
   renderLabList();
   renderArtList();
+  renderList('note');
+  renderList('ana');
   updateStats();
+}
+
+
+// --- FICHAMENTO, ANOTAÇÕES E ANÁLISES ---
+let notes = ls_get('phd_notes', []), analyses = ls_get('phd_analyses', []);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// [chave, rótulo, tipo ou opções, largura total]
+const ART_FIELDS = [
+  ['title','Título','text',1], ['authors','Autores'], ['year','Ano','number'], ['journal','Periódico'], ['link','DOI ou link'],
+  ['status','Status',['A Ler','Lendo','Fichado']], ['relevance','Relevância para a tese',['Alta','Média','Baixa']],
+  ['tags','Palavras-chave','text',1], ['objective','Pergunta / objetivo','area',1],
+  ['material','Material / sistema estudado','area',1], ['methodology','Síntese e processamento','area',1],
+  ['techniques','Técnicas de caracterização','area',1], ['results','Principais achados (com valores e unidades)','area',1],
+  ['limits','Limitações e lacunas','area',1], ['use','Como uso na minha tese','area',1], ['quotes','Citações e figuras importantes (com página)','area',1]
+];
+const DEFS = {
+  note: { list:()=>notes, set:v=>notes=v, name:'Anotação', fields:[
+    ['title','Título','text',1], ['type','Tipo',['Ideia','Reunião de orientação','Dúvida','Disciplina','Geral']], ['date','Data','date'],
+    ['tags','Palavras-chave','text',1], ['body','Anotação','big',1], ['next','Próximos passos','area',1] ]},
+  ana: { list:()=>analyses, set:v=>analyses=v, name:'Análise', fields:[
+    ['title','Título','text',1], ['sample','Amostra(s)'], ['technique','Técnica (DRX, MEV, FTIR, TGA...)'], ['date','Data da medida','date'],
+    ['confidence','Grau de certeza',['Preliminar','Provável','Confirmado']], ['link','Link ou caminho da pasta','text',1],
+    ['conditions','Condições de medida','area',1], ['observed','O que observei (dados)','area',1],
+    ['meaning','O que pode ser interpretado','area',1], ['doubts','Hipóteses alternativas e dúvidas','area',1],
+    ['refs','Artigos que apoiam a interpretação','area',1], ['next','Próximos passos','area',1] ]}
+};
+
+function fieldsHtml(prefix, fields, item) {
+  return '<div class="formgrid">' + fields.map(([k,l,t='text',full]) => {
+    const id = prefix + k, v = esc(item[k]);
+    const input = Array.isArray(t) ? `<select id="${id}">${t.map(o => `<option ${item[k]===o?'selected':''}>${o}</option>`).join('')}</select>`
+      : (t==='area'||t==='big') ? `<textarea id="${id}" style="height:${t==='big'?220:70}px; resize:vertical;">${v}</textarea>`
+      : `<input id="${id}" type="${t}" value="${v}">`;
+    return `<div class="${full?'full':''}"><label for="${id}">${l}</label>${input}</div>`;
+  }).join('') + '</div>';
+}
+const readFields = (prefix, fields) => Object.fromEntries(fields.map(([k]) => [k, document.getElementById(prefix+k).value]));
+const matches = (item, q) => !q || Object.values(item).join(' ').toLowerCase().includes(q.toLowerCase());
+const linkHtml = v => !v ? '' : /^https?:\/\//i.test(v)
+  ? `<p style="margin:8px 0;"><a href="${esc(v)}" target="_blank" rel="noopener">Abrir link</a></p>`
+  : /^10\./.test(v) ? `<p style="margin:8px 0;"><a href="https://doi.org/${esc(v)}" target="_blank" rel="noopener">Abrir DOI</a></p>` : '';
+
+function renderArtForm(art = null) {
+  const box = document.getElementById('artForm');
+  if (!art) { box.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Selecione um artigo ou adicione um novo.</p>'; return; }
+  box.innerHTML = `<div class="section-title"><span>${art.id?'Editar fichamento':'Novo artigo'}</span>
+    ${art.id?`<button class="btn-danger btn-sm" onclick="if(confirm('Excluir este fichamento?')) deleteArt('${art.id}')">Excluir</button>`:''}</div>
+    ${linkHtml(art.link)}${fieldsHtml('a_', ART_FIELDS, art)}
+    <button class="btn-black" onclick="saveArt()" style="margin-top:15px; width:100%;">Salvar fichamento</button>`;
+}
+function saveArt() {
+  const data = readFields('a_', ART_FIELDS);
+  if (!data.title) return showToast('Dê um título ao artigo.');
+  const art = { ...articles.find(a => a.id === selectedArtId), ...data, id: selectedArtId || uid() };
+  if (selectedArtId) articles = articles.map(a => a.id === selectedArtId ? art : a); else articles.unshift(art);
+  selectedArtId = art.id;
+  syncState(); renderArtList(); renderArtForm(art); updateStats(); showToast('Fichamento salvo!');
+}
+
+const selected = { note: null, ana: null };
+function renderList(kind, query) {
+  const q = query ?? document.getElementById(kind+'Search').value;
+  const items = DEFS[kind].list().filter(i => matches(i, q)).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  document.getElementById(kind+'List').innerHTML = items.map(i => `
+    <div class="row-item ${selected[kind]===i.id?'active':''}" onclick="openItem('${kind}','${i.id}')"><div>
+      <div style="font-weight:600; font-size:0.88rem;">${esc(i.title)}</div>
+      <div style="font-size:0.75rem; color:var(--text-muted);">${esc(kind==='ana' ? [i.sample,i.technique].filter(Boolean).join(', ') : i.type)} ${i.date?formatDate(i.date):''}</div>
+    </div>${kind==='ana'?`<span class="badge badge-${i.confidence==='Confirmado'?'baixa':'media'}">${esc(i.confidence)}</span>`:''}</div>`).join('')
+    || '<p style="font-size:0.8rem; color:var(--text-muted);">Nada por aqui ainda.</p>';
+}
+function openItem(kind, id) {
+  const def = DEFS[kind], item = id ? def.list().find(i => i.id === id) : {};
+  selected[kind] = id;
+  document.getElementById(kind+'Form').innerHTML = !item ? '' : `<div class="section-title"><span>${def.name}</span>
+    ${id?`<button class="btn-danger btn-sm" onclick="deleteItem('${kind}','${id}')">Excluir</button>`:''}</div>
+    ${linkHtml(item.link)}${fieldsHtml(kind+'_', def.fields, item)}
+    <button class="btn-black" onclick="saveItem('${kind}')" style="margin-top:15px; width:100%;">Salvar</button>`;
+  renderList(kind);
+}
+function saveItem(kind) {
+  const def = DEFS[kind], data = readFields(kind+'_', def.fields);
+  if (!data.title) return showToast('Dê um título antes de salvar.');
+  const item = { ...data, id: selected[kind] || uid() };
+  def.set(selected[kind] ? def.list().map(i => i.id === item.id ? item : i) : [item, ...def.list()]);
+  syncState(); openItem(kind, item.id); showToast('Salvo!');
+}
+function deleteItem(kind, id) {
+  if (!confirm('Excluir este item?')) return;
+  DEFS[kind].set(DEFS[kind].list().filter(i => i.id !== id));
+  selected[kind] = null; document.getElementById(kind+'Form').innerHTML = '';
+  syncState(); renderList(kind);
+}
+function handleGlobalSearch(query) {
+  const q = query.toLowerCase().trim();
+  renderTasks(q); renderLabList(q); renderArtList(q); renderList('note', q); renderList('ana', q);
+}
+function openMatrixModal() {
+  const cols = [['title','Título'],['year','Ano'],['material','Material'],['methodology','Síntese'],['techniques','Caracterização'],['results','Achados'],['limits','Lacunas']];
+  document.getElementById('matrixTableContainer').innerHTML = !articles.length ? '<p>Nenhum artigo fichado.</p>' :
+    `<div style="overflow-x:auto;"><table class="matrix-table"><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${
+      articles.map(a=>`<tr>${cols.map(c=>`<td>${esc(a[c[0]])||'-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  openModal('modalMatrix');
 }
 
 window.onload = function() {
