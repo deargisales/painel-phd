@@ -1972,6 +1972,29 @@ const SMP_EXTRA_META = [
 
 const SMP_OPTIONAL_FIELDS = [...SYN, ...SMP_EXTRA_META, ...METRICS];
 
+const ANA_OPTIONAL_META = [
+  ['confidence','Grau de certeza (Preliminar / Provável / Confirmado)'],
+  ['chapter','Capítulo da tese'],
+  ['link','Link ou caminho da pasta'],
+  ['conditions','Condições de medida'],
+  ['observed','O que observei (dados)'],
+  ['meaning','O que pode ser interpretado'],
+  ['doubts','Hipóteses alternativas e dúvidas'],
+  ['refs','Artigos que apoiam a interpretação'],
+  ['next','Próximos passos']
+];
+
+const ANA_OPTIONAL_ELECTRO = [
+  ['setup','Eletroquímica: eletrólito, célula, referência e carga de catalisador'],
+  ['blank','Controle: branco em Ar ou N₂'],
+  ['c13','Controle: ¹³CO₂'],
+  ['metals','Controle: metais residuais (ICP/XPS)'],
+  ['repeat','Controle: repetições (triplicata)']
+];
+
+const ANA_OPTIONAL_FIELDS = [...ANA_OPTIONAL_META, ...ANA_OPTIONAL_ELECTRO];
+
+
 const YN = ['Pendente', 'Feito', 'Não se aplica'];
 
 const DEFS = {
@@ -1986,15 +2009,7 @@ const DEFS = {
     list: () => analyses, set: v => analyses = v, col: 'analyses', name: 'Análise',
     fields: [
       ['title','Título','text',1], ['sampleId','Amostra vinculada',sampleOpts],
-      ['technique','Técnica (DRX, MEV, FTIR, TGA...)'], ['date','Data da medida','date'],
-      ['confidence','Grau de certeza',['Preliminar','Provável','Confirmado']], ['chapter','Capítulo da tese',chapterOpts,1],
-      ['link','Link ou caminho da pasta','text',1], ['conditions','Condições de medida','area',1],
-      ['observed','O que observei (dados)','area',1], ['meaning','O que pode ser interpretado','area',1],
-      ['doubts','Hipóteses alternativas e dúvidas','area',1], ['refs','Artigos que apoiam a interpretação','area',1],
-      ['next','Próximos passos','area',1],
-      ['setup','Eletroquímica: eletrólito, célula, referência e carga de catalisador','area',1],
-      ['blank','Controle: branco em Ar ou N₂',YN], ['c13','Controle: ¹³CO₂',YN],
-      ['metals','Controle: metais residuais (ICP/XPS)',YN], ['repeat','Controle: repetições (triplicata)',YN]
+      ['technique','Técnica (DRX, MEV, FTIR, TGA...)'], ['date','Data da medida','date']
     ]
   },
   smp: {
@@ -2127,9 +2142,9 @@ function openItem(kind, id) {
       </div>`
     );
   }
-  if (kind === 'smp') {
+  if (kind === 'smp' || kind === 'ana') {
     const saveBtn = box.querySelector('button[onclick^="saveItem"]');
-    const extraHtml = buildSmpExtraFieldsHtml(item);
+    const extraHtml = buildOptFieldsHtml(kind, item);
     if (saveBtn) saveBtn.insertAdjacentHTML('beforebegin', extraHtml);
   }
   if (kind === 'smp' && id) {
@@ -2150,80 +2165,90 @@ function openItem(kind, id) {
 }
 
 
-function makeSmpOptRowHtml(label, value, key = '') {
+function makeOptRowHtml(kind, label, value, key = '') {
+  const placeholder = kind === 'smp' ? 'Ex: Umidade (%)' : 'Ex: FWHM / Condição extra';
   return `<div class="opt-field-row" data-key="${esc(key)}">
-    <input class="smp-opt-lbl" placeholder="Nome da análise (ex: Umidade %)" value="${esc(label)}">
-    <input class="smp-opt-val" placeholder="Valor / resultado" value="${esc(value)}">
+    <input class="opt-lbl" placeholder="${placeholder}" value="${esc(label)}">
+    <input class="opt-val" placeholder="Valor / informação" value="${esc(value)}">
     <button type="button" class="btn-danger btn-sm" title="Remover campo" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
   </div>`;
 }
 
-function buildSmpExtraFieldsHtml(item) {
+function buildOptFieldsHtml(kind, item) {
+  const pool = kind === 'smp' ? SMP_OPTIONAL_FIELDS : ANA_OPTIONAL_FIELDS;
   let rows = '';
-  SMP_OPTIONAL_FIELDS.forEach(([k, lbl]) => {
+  pool.forEach(([k, lbl]) => {
     if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
-      rows += makeSmpOptRowHtml(lbl, item[k], k);
+      rows += makeOptRowHtml(kind, lbl, item[k], k);
     }
   });
   (item.customFields || []).forEach(cf => {
     if (cf && (cf.label || cf.value)) {
-      rows += makeSmpOptRowHtml(cf.label || '', cf.value || '', '');
+      rows += makeOptRowHtml(kind, cf.label || '', cf.value || '', '');
     }
   });
-  const optGroups = `
-    <optgroup label="Síntese e Lodo">${SYN.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
-    <optgroup label="Lavagem e Observações">${SMP_EXTRA_META.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
-    <optgroup label="Propriedades e Análises">${METRICS.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
-  `;
+  const optGroups = kind === 'smp'
+    ? `<optgroup label="Síntese e Lodo">${SYN.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
+       <optgroup label="Lavagem e Observações">${SMP_EXTRA_META.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
+       <optgroup label="Propriedades e Análises">${METRICS.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>`
+    : `<optgroup label="Detalhes da Análise">${ANA_OPTIONAL_META.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>
+       <optgroup label="Eletroquímica e Controles">${ANA_OPTIONAL_ELECTRO.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}</optgroup>`;
+  const selectPrompt = kind === 'smp'
+    ? '+ Escolher campo padrão (Lote, Temp., BET, Lavagem, Obs...)'
+    : '+ Escolher campo padrão (Condições, Interpretação, Eletroquímica...)';
   return `
     <div class="opt-fields-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <strong style="font-size:0.84rem; color:var(--accent-green-dark);">➕ Informações Adicionais (Opcional)</strong>
         <small style="color:var(--text-muted); font-size:0.72rem;">Adicione só o que precisar</small>
       </div>
-      <div id="smpOptRows">${rows || '<p id="smpOptEmpty" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Nenhuma informação adicional inserida ainda.</p>'}</div>
+      <div id="${kind}OptRows">${rows || `<p id="${kind}OptEmpty" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Nenhuma informação adicional inserida ainda.</p>`}</div>
       <div class="opt-add-bar">
-        <select id="smpMetricSelect">
-          <option value="">+ Escolher campo padrão (Lote, Temp., BET, Lavagem, Obs...)</option>
+        <select id="${kind}OptSelect">
+          <option value="">${selectPrompt}</option>
           ${optGroups}
         </select>
-        <button type="button" class="btn-secondary btn-sm" onclick="addSmpMetricRow()">Adicionar selecionado</button>
-        <button type="button" class="btn-black btn-sm" onclick="addSmpCustomRow()">+ Outra informação</button>
+        <button type="button" class="btn-secondary btn-sm" onclick="addOptMetricRow('${kind}')">Adicionar selecionado</button>
+        <button type="button" class="btn-black btn-sm" onclick="addOptCustomRow('${kind}')">+ Outra informação</button>
       </div>
     </div>`;
 }
 
-function addSmpMetricRow() {
-  const sel = document.getElementById('smpMetricSelect');
+function addOptMetricRow(kind) {
+  const sel = document.getElementById(kind + 'OptSelect');
   const key = sel.value;
-  if (!key) return showToast('Escolha um parâmetro na lista.');
-  const existing = document.querySelector(`#smpOptRows .opt-field-row[data-key="${key}"]`);
-  if (existing) { existing.querySelector('.smp-opt-val').focus(); return showToast('Esse campo já foi adicionado.'); }
-  const lbl = SMP_OPTIONAL_FIELDS.find(m => m[0] === key)?.[1] || key;
-  document.getElementById('smpOptEmpty')?.remove();
-  document.getElementById('smpOptRows').insertAdjacentHTML('beforeend', makeSmpOptRowHtml(lbl, '', key));
+  if (!key) return showToast('Escolha um campo na lista.');
+  const rowsEl = document.getElementById(kind + 'OptRows');
+  const existing = rowsEl.querySelector(`.opt-field-row[data-key="${key}"]`);
+  if (existing) { existing.querySelector('.opt-val').focus(); return showToast('Esse campo já foi adicionado.'); }
+  const pool = kind === 'smp' ? SMP_OPTIONAL_FIELDS : ANA_OPTIONAL_FIELDS;
+  const lbl = pool.find(m => m[0] === key)?.[1] || key;
+  document.getElementById(kind + 'OptEmpty')?.remove();
+  rowsEl.insertAdjacentHTML('beforeend', makeOptRowHtml(kind, lbl, '', key));
   sel.value = '';
 }
 
-function addSmpCustomRow() {
-  document.getElementById('smpOptEmpty')?.remove();
-  document.getElementById('smpOptRows').insertAdjacentHTML('beforeend', makeSmpOptRowHtml('', '', ''));
-  const rows = document.querySelectorAll('#smpOptRows .opt-field-row');
-  rows[rows.length - 1]?.querySelector('.smp-opt-lbl')?.focus();
+function addOptCustomRow(kind) {
+  const rowsEl = document.getElementById(kind + 'OptRows');
+  document.getElementById(kind + 'OptEmpty')?.remove();
+  rowsEl.insertAdjacentHTML('beforeend', makeOptRowHtml(kind, '', '', ''));
+  const rows = rowsEl.querySelectorAll('.opt-field-row');
+  rows[rows.length - 1]?.querySelector('.opt-lbl')?.focus();
 }
 
 function saveItem(kind) {
   const def = DEFS[kind], data = readFields(kind + '_', def.fields);
   if (!data.title) return showToast('Dê um título antes de salvar.');
-  if (kind === 'smp') {
-    SMP_OPTIONAL_FIELDS.forEach(([k]) => { data[k] = ''; });
+  if (kind === 'smp' || kind === 'ana') {
+    const pool = kind === 'smp' ? SMP_OPTIONAL_FIELDS : ANA_OPTIONAL_FIELDS;
+    pool.forEach(([k]) => { data[k] = ''; });
     const customFields = [];
-    document.querySelectorAll('#smpOptRows .opt-field-row').forEach(row => {
+    document.querySelectorAll(`#${kind}OptRows .opt-field-row`).forEach(row => {
       const key = row.dataset.key || '';
-      const label = row.querySelector('.smp-opt-lbl').value.trim();
-      const value = row.querySelector('.smp-opt-val').value.trim();
+      const label = row.querySelector('.opt-lbl').value.trim();
+      const value = row.querySelector('.opt-val').value.trim();
       if (!label && !value) return;
-      if (key && SMP_OPTIONAL_FIELDS.some(m => m[0] === key)) data[key] = value;
+      if (key && pool.some(m => m[0] === key)) data[key] = value;
       else customFields.push({ label, value });
     });
     data.customFields = customFields;
@@ -2264,14 +2289,31 @@ function openMatrixModal() {
 }
 
 // --- COMPARATIVO: TABELA E GRÁFICO ---
+function getCmpCustomLabels() {
+  return [...new Set(samples.flatMap(s => (s.customFields || []).map(c => c.label).filter(Boolean)))];
+}
+
+function getSampleFieldValue(s, key) {
+  if (key.startsWith('cf:')) {
+    const lbl = key.slice(3);
+    const found = (s.customFields || []).find(c => c.label === lbl);
+    return found ? found.value : '';
+  }
+  return s[key];
+}
+
 function populateCmpSelectors() {
   const xSel = document.getElementById('cmpX'), ySel = document.getElementById('cmpY');
-  if (!xSel || !ySel || xSel.options.length) return;
-  const numericFields = [['title', 'Código da Amostra'], ['temp', 'Temperatura (°C)'], ...METRICS.filter(m => m[0] !== 'product')];
-  xSel.innerHTML = numericFields.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
-  ySel.innerHTML = METRICS.filter(m => m[0] !== 'product').map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
-  xSel.value = 'title';
-  ySel.value = 'bet';
+  if (!xSel || !ySel) return;
+  const prevX = xSel.value || 'title';
+  const prevY = ySel.value || 'bet';
+  const customOpts = getCmpCustomLabels().map(l => ['cf:' + l, l + ' (extra)']);
+  const numericFields = [['title', 'Código da Amostra'], ['temp', 'Temperatura (°C)'], ...METRICS.filter(m => m[0] !== 'product'), ...customOpts];
+  const yFields = [...METRICS.filter(m => m[0] !== 'product'), ...customOpts];
+  xSel.innerHTML = numericFields.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  ySel.innerHTML = yFields.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  if ([...xSel.options].some(o => o.value === prevX)) xSel.value = prevX; else xSel.value = 'title';
+  if ([...ySel.options].some(o => o.value === prevY)) ySel.value = prevY; else ySel.value = 'bet';
 }
 
 function parseNum(v) {
@@ -2292,7 +2334,7 @@ function renderCmpChart() {
   if (cmpChartInstance) cmpChartInstance.destroy();
 
   if (type === 'scatter') {
-    const pts = samples.map(s => ({ x: parseNum(s[xKey]), y: parseNum(s[yKey]), lbl: s.title })).filter(p => p.x !== null && p.y !== null);
+    const pts = samples.map(s => ({ x: parseNum(getSampleFieldValue(s, xKey)), y: parseNum(getSampleFieldValue(s, yKey)), lbl: s.title })).filter(p => p.x !== null && p.y !== null);
     cmpChartInstance = new Chart(canvas, {
       type: 'scatter',
       data: { datasets: [{ label: `${xLabel} vs. ${yLabel}`, data: pts, backgroundColor: '#2a4734', pointRadius: 6 }] },
@@ -2307,7 +2349,7 @@ function renderCmpChart() {
       type: 'bar',
       data: {
         labels: samples.map(s => s.title),
-        datasets: [{ label: yLabel, data: samples.map(s => parseNum(s[yKey])), backgroundColor: '#2a4734', borderRadius: 6 }]
+        datasets: [{ label: yLabel, data: samples.map(s => parseNum(getSampleFieldValue(s, yKey))), backgroundColor: '#2a4734', borderRadius: 6 }]
       },
       options: {
         responsive: true, maintainAspectRatio: false,
