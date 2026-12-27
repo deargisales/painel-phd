@@ -1027,12 +1027,14 @@ let selectedArtId = null;
 
 // Sincronização Dupla: Salva no LocalStorage E no Firebase simultaneamente
 // --- SINCRONIZAÇÃO: um documento por item ---
-let samples = [], chapters = [], remote = {}, ready = false, waiting;
+let meetings = [], production = [], reagents = [], trash = [], samples = [], chapters = [], remote = {}, ready = false, waiting;
 const COLS = {
   tasks:[()=>tasks, v=>tasks=v, 'phd_tasks'], milestones:[()=>milestones, v=>milestones=v, 'phd_milestones'],
   labEntries:[()=>labEntries, v=>labEntries=v, 'phd_labs'], articles:[()=>articles, v=>articles=v, 'phd_arts'],
   notes:[()=>notes, v=>notes=v, 'phd_notes'], analyses:[()=>analyses, v=>analyses=v, 'phd_analyses'],
-  samples:[()=>samples, v=>samples=v, 'phd_samples'], chapters:[()=>chapters, v=>chapters=v, 'phd_chapters']
+  samples:[()=>samples, v=>samples=v, 'phd_samples'], chapters:[()=>chapters, v=>chapters=v, 'phd_chapters'],
+  meetings:[()=>meetings, v=>meetings=v, 'phd_meetings'], production:[()=>production, v=>production=v, 'phd_production'],
+  reagents:[()=>reagents, v=>reagents=v, 'phd_reagents'], trash:[()=>trash, v=>trash=v, 'phd_trash']
 };
 const stable = o => JSON.stringify(o, (k,v) => v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const userDoc = () => db.collection('users').doc(currentUser.uid);
@@ -1044,6 +1046,8 @@ function syncState() {
     const list = get();
     // _c guarda a ordem de cada item
     list.forEach((it,i) => { it.id = it.id || uid(); if (it._c === undefined) it._c = i ? list[i-1]._c + 1 : (list.find(x => x._c !== undefined)?._c ?? 1) - 1; });
+    if (name !== 'trash') ls_get(key, []).filter(o => o.id && !list.some(x => x.id === o.id))
+      .forEach(item => trash.unshift({ id: uid(), col: name, item, at: today() }));
     ls_set(key, list);
     if (!ready || !currentUser) continue;
     const old = remote[name], ref = userDoc().collection(name), ids = new Set();
@@ -1083,7 +1087,7 @@ function listen() {
       remote[name] = new Map(list.map(it => [String(it.id), stable(it)]));
       set(list); ls_set(key, list); pending.delete(name);
       if (!pending.size) {
-        if (!ready) { ready = true; document.getElementById('authOverlay').style.display = 'none'; showToast('Painel sincronizado!'); }
+        if (!ready) { ready = true; document.getElementById('authOverlay').style.display = 'none'; showToast(Date.now() - ls_get('phd_lastBackup', 0) > 7*864e5 ? 'Sincronizado. Faz mais de 7 dias sem backup neste navegador.' : 'Painel sincronizado!'); }
         renderAll();
       }
     }, cloudError);
@@ -1129,6 +1133,8 @@ function loadUser(id) {
   analyses = ls_get('phd_analyses', []);
   samples = ls_get('phd_samples', []);
   chapters = ls_get('phd_chapters', []);
+  meetings = ls_get('phd_meetings', []); production = ls_get('phd_production', []);
+  reagents = ls_get('phd_reagents', []); trash = ls_get('phd_trash', []);
   document.getElementById('progressNote').value = ls_get('phd_note', '');
   renderAll();
 }
@@ -1192,7 +1198,7 @@ function updateStats() {
     const nextDue = sortedWithDates[0];
     const d = new Date(nextDue.due);
     document.getElementById('stDeadline').innerText = `${d.getDate()}/${d.getMonth()+1}`;
-    document.getElementById('notifNextTask').innerText = `Próximo prazo: ${nextDue.title} (${d.getDate()}/${d.getMonth()+1})`;
+    document.getElementById('notifNextTask').innerText = `Próximo prazo: ${esc(nextDue.title)} (${d.getDate()}/${d.getMonth()+1})`;
   } else {
     document.getElementById('stDeadline').innerText = "—";
     document.getElementById('notifNextTask').innerText = "Nenhuma tarefa pendente com prazo";
@@ -1228,7 +1234,7 @@ function renderMilestones() {
     return `
       <div class="m-bar-wrap">
         <div class="m-info">
-          <span><strong>${m.title}</strong></span>
+          <span><strong>${esc(m.title)}</strong></span>
           <span>${pct}% <i class="fa-solid fa-trash" style="cursor:pointer; color:var(--danger); font-size:0.75rem; margin-left:6px;" onclick="deleteMilestone('${m.id}')"></i></span>
         </div>
         <div class="m-track"><div class="m-fill" style="width:${pct}%"></div></div>
@@ -1308,7 +1314,7 @@ function saveTaskEdit() {
 }
 
 function toggleTask(id) {
-  tasks = tasks.map(t => t.id === id ? {...t, done: !t.done} : t);
+  tasks = tasks.map(t => t.id === id ? {...t, done: !t.done, doneAt: t.done ? '' : today()} : t);
   syncState();
   renderTasks();
   renderCalendar();
@@ -1337,8 +1343,8 @@ function renderTasks(filterQuery = '') {
       <div style="display:flex; align-items:center; gap:10px;">
         <i class="fa-${t.done ? 'solid fa-circle-check' : 'regular fa-circle'}" style="color:${t.done ? 'var(--accent-green-dark)' : 'var(--text-muted)'}"></i>
         <div>
-          <div style="font-weight:600; font-size:0.88rem; text-decoration: ${t.done ? 'line-through' : 'none'}">${t.title}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${t.cat} • ${t.due ? formatDate(t.due) : 'Sem data'}</div>
+          <div style="font-weight:600; font-size:0.88rem; text-decoration: ${t.done ? 'line-through' : 'none'}">${esc(t.title)}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">${esc(t.cat)} • ${t.due ? formatDate(t.due) : 'Sem data'}</div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
@@ -1377,8 +1383,8 @@ function renderLabList(filterQuery = '') {
       html += `
         <div class="row-item ${selectedLabId === l.id ? 'active' : ''}" onclick="selectLab('${l.id}')">
           <div>
-            <div style="font-weight:600; font-size:0.88rem;">${l.title || 'Sem título'}</div>
-            <div style="font-size:0.75rem; color:var(--text-muted);">${l.category || 'Geral'}</div>
+            <div style="font-weight:600; font-size:0.88rem;">${esc(l.title || 'Sem título')}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${esc(l.category || 'Geral')}</div>
           </div>
           <span class="badge badge-${l.status === 'Concluído' ? 'baixa' : 'media'}">${l.status}</span>
         </div>
@@ -1411,7 +1417,7 @@ function renderLabForm(entry = null) {
       ${entry.id ? `<button class="btn-danger btn-sm" onclick="deleteLab('${entry.id}')">Excluir</button>` : ''}
     </div>
     <div class="formgrid">
-      <div class="full"><label>Título</label><input id="lTitle" value="${entry.title || ''}"></div>
+      <div class="full"><label>Título</label><input id="lTitle" value="${esc(entry.title || '')}"></div>
       <div><label>Data</label><input id="lDate" type="date" value="${entry.date || ''}"></div>
       <div><label>Categoria</label>
         <select id="lCat">
@@ -1428,8 +1434,8 @@ function renderLabForm(entry = null) {
           <option value="Concluído" ${entry.status==='Concluído'?'selected':''}>Concluído</option>
         </select>
       </div>
-      <div class="full"><label>Protocolo</label><textarea id="lProtocol" style="height:80px; resize:none;">${entry.protocol || ''}</textarea></div>
-      <div class="full"><label>Resultados</label><textarea id="lResults" style="height:80px; resize:none;">${entry.results || ''}</textarea></div>
+      <div class="full"><label>Protocolo</label><textarea id="lProtocol" style="height:80px; resize:none;">${esc(entry.protocol || '')}</textarea></div>
+      <div class="full"><label>Resultados</label><textarea id="lResults" style="height:80px; resize:none;">${esc(entry.results || '')}</textarea></div>
     </div>
     <button class="btn-black" onclick="saveLab()" style="margin-top:15px; width:100%;">Salvar Experimento</button>
   `;
@@ -1446,6 +1452,9 @@ function saveLab() {
     protocol: document.getElementById('lProtocol').value,
     results: document.getElementById('lResults').value
   };
+
+  const old = labEntries.find(l => l.id === selectedLabId);
+  if (old) { const { hist = [], ...prev } = old; labData.hist = [...hist, { ...prev, savedAt: new Date().toLocaleString('pt-BR') }].slice(-20); }
 
   if(selectedLabId) { labEntries = labEntries.map(l => l.id === selectedLabId ? labData : l); }
   else { labEntries.unshift(labData); selectedLabId = labData.id; }
@@ -1472,8 +1481,8 @@ function renderArtList(filterQuery = '') {
   box.innerHTML = filtered.map(a => `
     <div class="row-item ${selectedArtId === a.id ? 'active' : ''}" onclick="selectArt('${a.id}')">
       <div>
-        <div style="font-weight:600; font-size:0.88rem;">${a.title || 'Sem título'}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted);">${a.authors || 'Autor desconhecido'} (${a.year || 'Ano N/A'})</div>
+        <div style="font-weight:600; font-size:0.88rem;">${esc(a.title || 'Sem título')}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">${esc(a.authors || 'Autor desconhecido')} (${esc(a.year || 'Ano N/A')})</div>
       </div>
       <span class="badge badge-${a.status === 'Fichado' ? 'baixa' : 'media'}">${a.status || 'A Ler'}</span>
     </div>
@@ -1555,12 +1564,13 @@ function resetTimer() {
 
 // --- BACKUP ---
 function exportBackup() {
-  const data = JSON.stringify({ tasks, milestones, labEntries, articles, notes, analyses, samples, chapters });
+  const data = JSON.stringify({ tasks, milestones, labEntries, articles, notes, analyses, samples, chapters, meetings, production, reagents, trash });
   const blob = new Blob([data], {type: "application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "phd_command_center_backup.json";
   a.click();
+  ls_set('phd_lastBackup', Date.now());
   showToast("Backup baixado!");
 }
 
@@ -1579,6 +1589,9 @@ function importBackup(event) {
       if(data.analyses) analyses = data.analyses;
       if(data.samples) samples = data.samples;
       if(data.chapters) chapters = data.chapters;
+      if(data.meetings) meetings = data.meetings;
+      if(data.production) production = data.production;
+      if(data.reagents) reagents = data.reagents;
       syncState();
       renderAll();
       showToast("Dados restaurados com sucesso!");
@@ -1787,6 +1800,72 @@ function addDayTask() {
   syncState(); renderTasks(); renderCalendar(); updateStats(); renderDayList();
   showToast(step ? '12 datas agendadas!' : 'Tarefa adicionada!');
 }
+
+// --- REUNIÕES, PRODUÇÃO, REAGENTES, CONTROLES E LIXEIRA ---
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
+DEFS.reu = { list:()=>meetings, set:v=>meetings=v, name:'Reunião', fields:[['title','Título','text',1], ['date','Data','date',1],
+  ['agenda','Pauta','big',1], ['feedback','Retorno do orientador','area',1], ['next','Combinados','area',1]] };
+DEFS.prod = { list:()=>production, set:v=>production=v, name:'Requisito ou produção', fields:[['title','Título','text',1],
+  ['type','Tipo',['Requisito do programa/bolsa','Artigo em preparação','Congresso','Curso ou disciplina','Orientação','Certificado','Patente']],
+  ['status','Situação',['A fazer','Em andamento','Submetido','Em revisão','Concluído']], ['date','Prazo ou data','date'], ['target','Revista ou evento'],
+  ['link','Link ou pasta do comprovante','text',1], ['obs','Observações, seções e figuras que faltam','big',1]] };
+DEFS.reag = { list:()=>reagents, set:v=>reagents=v, name:'Reagente', fields:[['title','Nome','text',1], ['cas','CAS'], ['amount','Quantidade em estoque'],
+  ['date','Validade','date'], ['place','Local de armazenamento'], ['link','Link da ficha de segurança','text',1], ['obs','Riscos e cuidados','area',1]] };
+selected.reu = selected.prod = selected.reag = null;
+const YN = ['Pendente','Feito','Não se aplica'];
+DEFS.ana.fields.push(['setup','Eletroquímica: eletrólito, célula, referência e carga de catalisador','area',1],
+  ['blank','Controle: branco em Ar ou N₂',YN], ['c13','Controle: ¹³CO₂',YN], ['metals','Controle: metais residuais (ICP/XPS)',YN], ['repeat','Controle: repetições (triplicata)',YN]);
+
+const EXTRA = [['reu','Reuniões','fa-users','Nova reunião'], ['prod','Requisitos & Produção','fa-award','Novo item'], ['reag','Reagentes','fa-flask-vial','Novo reagente']];
+function addTab(id, label, icon, html) {
+  document.querySelector('.nav-item[data-tab="pom"]').insertAdjacentHTML('beforebegin', `<button class="nav-item" data-tab="${id}" onclick="switchTab('${id}')"><i class="fa-solid ${icon}"></i> ${label}</button>`);
+  document.getElementById('tab-pom').insertAdjacentHTML('beforebegin', `<section class="tab-content" id="tab-${id}">${html}</section>`);
+}
+EXTRA.forEach(([k,label,icon,btn]) => addTab(k, label, icon, `<div class="split"><div class="lcol card"><div class="section-title"><span>${label}</span></div>
+  <input id="${k}Search" placeholder="Buscar..." oninput="renderList('${k}')" style="margin-bottom:10px;">
+  <button class="btn-black btn-sm" onclick="openItem('${k}', null)" style="margin-bottom:14px; width:100%;">${btn}</button><div id="${k}List"></div></div>
+  <div class="rcol card"><div id="${k}Form"></div></div></div>`));
+addTab('lix', 'Lixeira', 'fa-trash-can', '<div class="card"><div class="section-title"><span>Lixeira</span></div><div id="lixList"></div></div>');
+
+function makeAgenda() {
+  const date = document.getElementById('reu_date').value || today();
+  const since = meetings.filter(m => m.id !== selected.reu && m.date && m.date < date).map(m => m.date).sort().pop()
+    || new Date(Date.parse(date) - 14*864e5).toISOString().slice(0,10);
+  const inside = d => d && d >= since && d <= date;
+  const block = (t, list) => `${t}:\n${list.map(i => '- ' + i.title).join('\n') || '- nada registrado'}\n\n`;
+  const box = document.getElementById('reu_agenda');
+  if (box.value && !confirm('Substituir a pauta atual?')) return;
+  box.value = `Desde ${formatDate(since)}\n\n` + block('Tarefas concluídas', tasks.filter(t => t.done && inside(t.doneAt)))
+    + block('Análises', analyses.filter(a => inside(a.date))) + block('Experimentos', labEntries.filter(l => inside(l.date)))
+    + block('Dúvidas', notes.filter(n => n.type==='Dúvida' && inside(n.date))) + block('Pendências', tasks.filter(t => !t.done && t.due && t.due <= date));
+}
+const openItemBefore = openItem;
+openItem = function(kind, id) {
+  openItemBefore(kind, id);
+  if (kind==='reu') document.getElementById('reuForm').insertAdjacentHTML('afterbegin', '<button class="btn-secondary btn-sm" onclick="makeAgenda()" style="margin-bottom:10px;">Gerar pauta desde a última reunião</button>');
+};
+const selectLabBefore = selectLab;
+selectLab = function(id) {
+  selectLabBefore(id);
+  const hist = labEntries.find(l => l.id === id)?.hist || [];
+  if (hist.length) document.getElementById('labForm').insertAdjacentHTML('beforeend', `<details style="margin-top:15px;"><summary>Versões anteriores (${hist.length})</summary>${[...hist].reverse().map(v =>
+    `<p style="white-space:pre-wrap; font-size:0.8rem; margin-top:10px;"><strong>${esc(v.savedAt)}: ${esc(v.title)}</strong>\nProtocolo: ${esc(v.protocol)}\nResultados: ${esc(v.results)}</p>`).join('')}</details>`);
+};
+function renderTrash() {
+  document.getElementById('lixList').innerHTML = trash.map(x => `<div class="row-item"><div>${esc(x.item.title || 'Sem título')}<br><small>excluído em ${formatDate(x.at)}</small></div>
+    <button class="btn-secondary btn-sm" onclick="restore('${x.id}')">Restaurar</button></div>`).join('') || '<p>A lixeira está vazia.</p>';
+}
+function restore(id) {
+  const x = trash.find(t => t.id === id), [get, set] = COLS[x.col];
+  set([...get(), x.item]); trash = trash.filter(t => t.id !== id);
+  syncState(); renderAll(); showToast('Item restaurado.');
+}
+const syncBefore = syncState;
+syncState = function() { syncBefore(); renderTrash(); };
+const renderAllBefore = renderAll;
+renderAll = function() { renderAllBefore(); EXTRA.forEach(([k]) => renderList(k)); renderTrash(); };
+const searchBefore = handleGlobalSearch;
+handleGlobalSearch = function(q) { searchBefore(q); EXTRA.forEach(([k]) => renderList(k, q.trim())); };
 
 window.onload = function() {
   const savedNote = localStorage.getItem('phd_note');
